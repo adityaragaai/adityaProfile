@@ -11,7 +11,7 @@ export const PAGE_PATHS = {
 const SITE_NAME = 'Aditya Gupta'
 
 export const PAGE_TITLES = {
-  dashboard: `${SITE_NAME} · Full-Stack Developer`,
+  dashboard: `${SITE_NAME} · Full-Stack & AI Engineer`,
   projects: `Projects · ${SITE_NAME}`,
   experience: `Experience · ${SITE_NAME}`,
   leetcode: `LeetCode · ${SITE_NAME}`,
