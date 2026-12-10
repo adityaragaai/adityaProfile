@@ -87,7 +87,7 @@ export default function Contact() {
       <div className="flex flex-wrap justify-between items-start gap-2">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-3">
-            <h1 className="font-bold text-[var(--text-primary)] text-2xl md:text-3xl leading-8 md:leading-9 tracking-tight">Contact</h1>
+            <h1 data-reveal-text className="font-bold text-[var(--text-primary)] text-2xl md:text-3xl leading-8 md:leading-9 tracking-tight">Contact</h1>
             <span className="bg-[oklch(0.696_0.17_162.48)]/15 text-[oklch(0.696_0.17_162.48)] border-[oklch(0.696_0.17_162.48)]/30 font-mono rounded-full text-[10px] border border-solid px-2 py-0.5 flex items-center gap-1.5">
               <span className="size-1.5 bg-[oklch(0.696_0.17_162.48)] rounded-full animate-pulse inline-block" />
               Open to Work
