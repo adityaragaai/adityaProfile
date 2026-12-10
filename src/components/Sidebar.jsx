@@ -101,7 +101,7 @@ export default function Sidebar({ activePage, onNavigate, isOpen }) {
           <img src={profileImg} alt="Aditya Gupta" className="size-6 rounded-full object-cover object-top" />
           <div>
             <p className="font-medium text-[var(--text-primary)] text-xs leading-4">Aditya Gupta</p>
-            <p className="text-[var(--text-secondary)] text-[10px]">Full-Stack Developer</p>
+            <p className="text-[var(--text-secondary)] text-[10px]">Full-Stack & AI Engineer</p>
           </div>
         </div>
       </div>
