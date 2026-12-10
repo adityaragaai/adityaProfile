@@ -30,6 +30,18 @@ import GitHubStats from '../components/GitHubStats'
 import { useLeetCode } from '../hooks/useLeetCode'
 import { parseProfile, parseContest, parseBadges } from '../lib/leetcode'
 
+// Stack pills in the hero (mobile row and desktop card). Violet marks the AI skills.
+const HERO_STACK = [
+  { t: 'React.js',   c: 'oklch(0.488 0.243 264.376)' },
+  { t: 'Node.js',    c: 'oklch(0.488 0.243 264.376)' },
+  { t: 'TypeScript', c: 'oklch(0.488 0.243 264.376)' },
+  { t: 'MongoDB',    c: 'oklch(0.696 0.17 162.48)' },
+  { t: 'Next.js',    c: 'oklch(0.696 0.17 162.48)' },
+  { t: 'LLMs',       c: 'oklch(0.627 0.265 303.9)' },
+  { t: 'RAG',        c: 'oklch(0.627 0.265 303.9)' },
+  { t: 'UI/UX',      c: 'oklch(0.769 0.188 70.08)' },
+]
+
 export default function Dashboard({ onNavigate }) {
   return (
     <div className="flex p-4 md:p-6 flex-col flex-1 gap-4 overflow-auto">
@@ -58,10 +70,10 @@ export default function Dashboard({ onNavigate }) {
               className="cursor-default"
               glyphClassName="text-[var(--accent-blue-soft)]"
             />
-            <span className="font-light text-[var(--text-secondary)]"> / Full-Stack Developer</span>
+            <span className="font-light text-[var(--text-secondary)]"> / Full-Stack & AI Engineer</span>
           </h1>
           <p className="max-w-xl text-[var(--text-secondary)] text-xs md:text-sm leading-5">
-            Full-Stack Developer who ships fast and thinks in systems. I build clean, scalable web apps — and yes, I vibe code with AI to move faster without cutting corners. Obsessed with great UI, sharp logic, and turning ideas into live products.
+            AI-native Full-Stack Developer who ships fast and thinks in systems. I build clean, scalable web apps with AI built in: LLM features, RAG and workflow automation, and I've shipped AI features to production at RagaAI and FirstBriq. Obsessed with great UI, sharp logic, and turning ideas into live products.
           </p>
           <div className="flex mt-2 items-center gap-2 md:gap-3">
             <button
@@ -92,16 +104,7 @@ export default function Dashboard({ onNavigate }) {
           </div>
           {/* Stack pills — mobile only, shown inline below buttons */}
           <div className="md:hidden mt-1 flex flex-wrap gap-1">
-            {[
-              { t: 'React.js',   c: 'oklch(0.488 0.243 264.376)' },
-              { t: 'Node.js',    c: 'oklch(0.488 0.243 264.376)' },
-              { t: 'MongoDB',    c: 'oklch(0.696 0.17 162.48)' },
-              { t: 'JavaScript', c: 'oklch(0.696 0.17 162.48)' },
-              { t: 'TypeScript', c: 'oklch(0.488 0.243 264.376)' },
-              { t: 'Java',       c: 'oklch(0.769 0.188 70.08)' },
-              { t: 'Figma',      c: 'oklch(0.769 0.188 70.08)' },
-              { t: 'UI/UX',      c: 'oklch(0.627 0.265 303.9)' },
-            ].map(({ t, c }) => (
+            {HERO_STACK.map(({ t, c }) => (
               <span key={t} className="flex items-center gap-1 rounded-full text-[10px] border border-solid px-2 py-0.5"
                 style={{ color: c, backgroundColor: `color-mix(in oklch, ${c} 15%, transparent)`, borderColor: `color-mix(in oklch, ${c} 20%, transparent)` }}>
                 {TECH_ICONS[t] && <img src={TECH_ICONS[t]} alt={t} className="size-3 object-contain" />}
@@ -115,16 +118,7 @@ export default function Dashboard({ onNavigate }) {
           <div className="bg-[var(--bg-panel)]/80 backdrop-blur-sm rounded-xl border-[var(--line-10)] border-1 border-solid flex p-3 flex-col gap-1">
             <p className="uppercase text-[var(--text-secondary)] text-[10px] tracking-widest">Stack</p>
             <div className="max-w-[180px] flex flex-wrap gap-1">
-              {[
-                { t: 'React.js',   c: 'oklch(0.488 0.243 264.376)' },
-                { t: 'Node.js',    c: 'oklch(0.488 0.243 264.376)' },
-                { t: 'MongoDB',    c: 'oklch(0.696 0.17 162.48)' },
-                { t: 'JavaScript', c: 'oklch(0.696 0.17 162.48)' },
-                { t: 'TypeScript', c: 'oklch(0.488 0.243 264.376)' },
-                { t: 'Java',       c: 'oklch(0.769 0.188 70.08)' },
-                { t: 'Figma',      c: 'oklch(0.769 0.188 70.08)' },
-                { t: 'UI/UX',      c: 'oklch(0.627 0.265 303.9)' },
-              ].map(({ t, c }) => (
+              {HERO_STACK.map(({ t, c }) => (
                 <span key={t} className="flex items-center gap-1 rounded-full text-[10px] border border-solid px-2 py-0.5"
                   style={{ color: c, backgroundColor: `color-mix(in oklch, ${c} 15%, transparent)`, borderColor: `color-mix(in oklch, ${c} 20%, transparent)` }}>
                   {TECH_ICONS[t] && <img src={TECH_ICONS[t]} alt={t} className="size-3 object-contain" />}
@@ -244,7 +238,7 @@ export default function Dashboard({ onNavigate }) {
                   { time: '10:02:05', type: 'DB', color: 'oklch(0.769 0.188 70.08)', msg: 'MongoDB Atlas connected · 4ms' },
                   { time: '10:01:52', type: 'INFO', color: 'oklch(0.696 0.17 162.48)', msg: 'RagaAI internship · completed ✓' },
                   { time: '10:01:39', type: 'BUILD', color: 'oklch(0.488 0.243 264.376)', msg: 're-boxed.vercel.app · deployed' },
-                  { time: '10:01:26', type: 'INFO', color: 'oklch(0.696 0.17 162.48)', msg: 'GitHub push · adityaragaai' },
+                  { time: '10:01:26', type: 'AI', color: 'oklch(0.627 0.265 303.9)', msg: 'Gemini API · answer sheet graded ✓' },
                 ].map((log, i) => (
                   <div key={i} className="flex gap-2">
                     <span className="text-neutral-500">{log.time}</span>
@@ -271,7 +265,15 @@ export default function Dashboard({ onNavigate }) {
               </div>
             </CardHeader>
             <CardContent className="flex p-0 flex-col gap-2">
-              <span className="text-[var(--text-secondary)] text-xs leading-4">Frontend</span>
+              <span className="text-[var(--text-secondary)] text-xs leading-4">AI Engineering</span>
+              <div className="flex flex-wrap gap-1.5">
+                {['LLM APIs', 'RAG', 'Gemini', 'OpenAI', 'Workflow Automation'].map((t) => (
+                  <span key={t} className="bg-[oklch(0.627_0.265_303.9)]/10 text-[oklch(0.627_0.265_303.9)] border-[oklch(0.627_0.265_303.9)]/20 rounded-full text-[10px] border border-solid px-2 py-0.5">
+                    {t}
+                  </span>
+                ))}
+              </div>
+              <span className="text-[var(--text-secondary)] text-xs leading-4 mt-1">Frontend</span>
               <div className="flex flex-wrap gap-1.5">
                 {['React.js', 'TypeScript', 'JavaScript', 'HTML', 'CSS'].map((t) => (
                   <span key={t} className="flex items-center gap-1 bg-[oklch(0.488_0.243_264.376)]/10 text-[oklch(0.488_0.243_264.376)] border-[oklch(0.488_0.243_264.376)]/20 rounded-full text-[10px] border border-solid px-2 py-0.5">
@@ -292,7 +294,7 @@ export default function Dashboard({ onNavigate }) {
               <span className="text-[var(--text-secondary)] text-xs leading-4 mt-1">Design & Other</span>
               <div className="flex flex-wrap gap-1.5">
                 {['Figma', 'UI/UX', 'C++'].map((t) => (
-                  <span key={t} className="flex items-center gap-1 bg-[oklch(0.627_0.265_303.9)]/10 text-[oklch(0.627_0.265_303.9)] border-[oklch(0.627_0.265_303.9)]/20 rounded-full text-[10px] border border-solid px-2 py-0.5">
+                  <span key={t} className="flex items-center gap-1 bg-[oklch(0.769_0.188_70.08)]/10 text-[oklch(0.769_0.188_70.08)] border-[oklch(0.769_0.188_70.08)]/20 rounded-full text-[10px] border border-solid px-2 py-0.5">
                     {TECH_ICONS[t] && <img src={TECH_ICONS[t]} alt={t} className="size-3 object-contain" />}
                     {t}
                   </span>
@@ -301,14 +303,14 @@ export default function Dashboard({ onNavigate }) {
               <div className="border-[var(--line-10)] border-t border-solid mt-1 pt-2">
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <Sparkles className="size-3 text-[oklch(0.769_0.188_70.08)]" />
-                  <span className="text-[var(--text-secondary)] text-xs leading-4">AI-Augmented Dev</span>
+                  <span className="text-[var(--text-secondary)] text-xs leading-4">AI-Native Workflow</span>
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {['Claude', 'Cursor', 'ChatGPT', 'Antigravity'].map((t) => (
                     <span key={t} className="bg-[oklch(0.769_0.188_70.08)]/10 text-[oklch(0.769_0.188_70.08)] border-[oklch(0.769_0.188_70.08)]/20 rounded-full text-[10px] border-1 border-solid px-2 py-0.5">{t}</span>
                   ))}
                 </div>
-                <p className="text-[var(--text-secondary)] text-[10px] mt-1.5 leading-4">Using AI tools to ship faster & smarter.</p>
+                <p className="text-[var(--text-secondary)] text-[10px] mt-1.5 leading-4">I build with these every day, and still review every line I ship.</p>
               </div>
             </CardContent>
           </Card>
@@ -323,7 +325,7 @@ export default function Dashboard({ onNavigate }) {
             </CardHeader>
             <CardContent className="flex p-0 flex-col gap-2">
               <p className="text-[var(--text-secondary)] text-xs leading-4">
-                Seeking internships and full-time Full-Stack Developer / UI-UX Designer roles. Also available for freelance projects.
+                Seeking internships and full-time Full-Stack & AI Engineer or UI/UX roles. Also available for freelance projects.
               </p>
               <div className="flex flex-col gap-1">
                 <div className="text-[var(--text-secondary)] text-xs leading-4 flex items-center gap-2">
