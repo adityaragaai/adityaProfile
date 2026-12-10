@@ -37,6 +37,9 @@ export default function App() {
 
   useEffect(() => {
     document.title = PAGE_TITLES[activePage]
+    // Each section has its own URL, so point search engines at that URL rather than "/".
+    document.querySelector('link[rel="canonical"]')
+      ?.setAttribute('href', new URL(PAGE_PATHS[activePage], window.location.origin).href)
   }, [activePage])
 
   function navigate(page) {
