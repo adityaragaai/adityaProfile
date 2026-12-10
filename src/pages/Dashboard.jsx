@@ -51,6 +51,7 @@ export default function Dashboard({ onNavigate }) {
         <img
           src="https://images.unsplash.com/photo-1735948055457-8d816fb80a87?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3ODc2NDd8MHwxfHNlYXJjaHwxfHxkZXZlbG9wZXIlMjB3b3Jrc3BhY2UlMjBtaW5pbWFsJTIwZGFya3xlbnwxfDB8fHwxNzgwMTk3MjgxfDA&ixlib=rb-4.1.0&q=80&w=1200"
           alt="Developer workspace"
+          data-parallax
           className="object-cover absolute inset-0 w-full h-full"
           style={{ opacity: 'var(--hero-img-opacity)' }}
         />
@@ -72,7 +73,7 @@ export default function Dashboard({ onNavigate }) {
             />
             <span className="font-light text-[var(--text-secondary)]"> / Full-Stack & AI Engineer</span>
           </h1>
-          <p className="max-w-xl text-[var(--text-secondary)] text-xs md:text-sm leading-5">
+          <p data-reveal-text className="max-w-xl text-[var(--text-secondary)] text-xs md:text-sm leading-5">
             AI-native Full-Stack Developer who ships fast and thinks in systems. I build clean, scalable web apps with AI built in: LLM features, RAG and workflow automation, and I've shipped AI features to production at RagaAI and FirstBriq. Obsessed with great UI, sharp logic, and turning ideas into live products.
           </p>
           <div className="flex mt-2 items-center gap-2 md:gap-3">

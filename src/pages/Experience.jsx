@@ -84,7 +84,7 @@ export default function Experience() {
       <div className="flex mb-6 md:mb-8 justify-between items-start gap-3">
         <div>
           <div className="flex mb-1 items-center gap-3">
-            <h1 className="font-bold text-2xl md:text-3xl leading-8 md:leading-9 tracking-tight">Experience</h1>
+            <h1 data-reveal-text className="font-bold text-2xl md:text-3xl leading-8 md:leading-9 tracking-tight">Experience</h1>
             <span className="bg-[oklch(0.488_0.243_264.376)]/15 text-[oklch(0.488_0.243_264.376)] font-mono rounded-full text-xs leading-4 px-2 py-0.5">
               5 roles
             </span>

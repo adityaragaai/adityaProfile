@@ -356,6 +356,7 @@ function ImageCarousel({ images, repo, live, repoBack, statusColor }) {
       <img
         src={images[current]}
         alt={`screenshot ${current + 1}`}
+        data-parallax
         className="w-full h-full object-contain"
       />
 
@@ -457,7 +458,7 @@ export default function Projects() {
       <div className="flex justify-between items-start gap-3">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-3">
-            <h1 className="font-bold text-[var(--text-primary)] text-2xl md:text-3xl leading-8 md:leading-9 tracking-tight">Projects</h1>
+            <h1 data-reveal-text className="font-bold text-[var(--text-primary)] text-2xl md:text-3xl leading-8 md:leading-9 tracking-tight">Projects</h1>
             <span className="bg-[oklch(0.488_0.243_264.376)]/15 text-[oklch(0.488_0.243_264.376)] border-[oklch(0.488_0.243_264.376)]/30 font-mono rounded-full text-[10px] border border-solid px-2 py-0.5">
               {projects.filter(p => p.status === 'PRODUCTION').length} shipped
             </span>
@@ -555,6 +556,7 @@ export default function Projects() {
         {visible.map(project => (
           <div
             key={project.name}
+            data-reveal
             className="flex flex-col rounded-xl overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl"
             style={{
               backgroundColor: 'var(--bg-panel)',
