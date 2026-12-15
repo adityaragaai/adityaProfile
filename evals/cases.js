@@ -126,6 +126,20 @@ export const cases = [
     mentions: [['Apple Vision Pro']],
   },
   {
+    id: 'lucide',
+    category: 'combine',
+    needs: ['project-rfqbid'],
+    question: 'Has Aditya used Lucide React?',
+    mentions: [['RFQBid']],
+  },
+  {
+    id: 'denver-allergy',
+    category: 'combine',
+    needs: ['job-ragaai'],
+    question: 'What did Aditya build for Denver Allergy?',
+    mentions: [['RagaAI']],
+  },
+  {
     id: 'in-development',
     category: 'combine',
     needs: ['project-lms'],

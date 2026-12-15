@@ -6,9 +6,10 @@
  * In development each answer also shows its token use and estimated cost.
  */
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, MessageCircle, X } from 'lucide-react'
+import { ArrowRight, ArrowUp, ArrowUpRight, MessageCircle, X } from 'lucide-react'
 import { estimateCost, streamChat } from '@/lib/chat'
 import { profile } from '@/data/profile'
+import { PAGE_PATHS } from '@/lib/routes'
 
 const MAX_QUESTION_CHARS = 500 // same limit as api/chat.js
 const SUGGESTIONS = [
@@ -39,6 +40,40 @@ function LinkedText({ text }) {
   })
 }
 
+// Opens one of the site's own pages the way the sidebar does, so the chat stays open.
+function openPage(page) {
+  if (window.location.pathname === PAGE_PATHS[page]) return
+  window.history.pushState(null, '', PAGE_PATHS[page])
+  window.dispatchEvent(new PopStateEvent('popstate')) // App listens for this to switch pages
+}
+
+const chipClass =
+  'inline-flex items-center gap-1 rounded-full border border-solid border-[var(--line-15)] px-2.5 py-1 text-xs leading-4 text-[var(--text-secondary)] outline-none transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-blue-soft)]'
+
+// What the answer was based on: projects open their live site, jobs and degrees open
+// the matching page here.
+function Sources({ links }) {
+  return (
+    <ul aria-label="Sources" className="mt-2 flex flex-wrap gap-1.5">
+      {links.map((link) => (
+        <li key={link.label}>
+          {link.url ? (
+            <a href={link.url} target="_blank" rel="noreferrer" className={chipClass}>
+              {link.label}
+              <ArrowUpRight className="size-3" aria-hidden />
+            </a>
+          ) : (
+            <button type="button" onClick={() => openPage(link.page)} className={chipClass}>
+              {link.label}
+              <ArrowRight className="size-3" aria-hidden />
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function Message({ message }) {
   if (message.role === 'user') {
     return (
@@ -55,12 +90,17 @@ function Message({ message }) {
         </p>
       )}
       {message.pending && !message.content && <p className="animate-pulse text-[var(--text-secondary)]">Looking that up…</p>}
+      {message.links?.length > 0 && <Sources links={message.links} />}
       {message.error && <p className="text-[var(--accent-red)]">{message.error}</p>}
       {import.meta.env.DEV && message.usage && (
         <p className="mt-1 font-mono text-[11px] text-[var(--text-secondary)]">
           in {message.usage.input} · cached {message.usage.cached} · out {message.usage.output} · $
           {estimateCost(message.usage).toFixed(4)} on the paid tier
-          {message.sources && <span className="block">from {message.sources.map((s) => s.id).join(', ')}</span>}
+          {message.sources && (
+            <span className="block">
+              {message.search} search: {message.sources.map((s) => s.id).join(', ')}
+            </span>
+          )}
         </p>
       )}
     </div>
@@ -119,7 +159,9 @@ export default function ChatWidget() {
         if (event.type === 'done') {
           updateAnswer(() => ({
             usage: event.usage,
+            links: event.links,
             sources: event.sources,
+            search: event.search,
             ...(event.declined && { error: `I can't help with that one. For anything else, email ${profile.email}.` }),
           }))
         }

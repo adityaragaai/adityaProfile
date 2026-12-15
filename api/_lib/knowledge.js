@@ -12,6 +12,10 @@ import { profile, availability } from '../../src/data/profile.js'
 const lines = (...items) => items.filter(Boolean).join('\n')
 const field = (label, value) => value && `${label}: ${value}`
 
+// What a source link under an answer shows: a name to look for in the answer, and where
+// it leads, either a URL or one of the site's own pages.
+const shortName = (name) => name.split(/ [—·] /)[0]
+
 const STATUS = { PRODUCTION: 'shipped', BETA: 'beta, still in development' }
 
 function profileDocuments() {
@@ -53,9 +57,11 @@ function jobDocuments() {
   return jobs.map((job) => ({
     id: `job-${job.id}`,
     title: `Work experience: ${job.title}, ${job.company}`,
+    source: { label: job.id === 'freelance' ? job.title : shortName(job.company), page: 'experience' },
     text: lines(
       field('Period', job.period),
-      field('Current role', job.current ? 'yes' : 'no'),
+      // Spelled out so a search for "where does Aditya work now?" finds current jobs.
+      job.current ? 'Aditya currently works here (current job).' : 'A past role; Aditya no longer works here.',
       field('Details', job.desc),
       field('Skills used', job.tags.join(', ')),
       job.report && field(job.report.title, `${profile.site}${job.report.href}`),
@@ -67,6 +73,11 @@ function projectDocuments() {
   return projects.map((project) => ({
     id: `project-${project.id}`,
     title: `Project: ${project.name}`,
+    source: {
+      label: project.id === 'foodsaver-android' ? 'FoodSaver Android' : shortName(project.name),
+      match: shortName(project.name).replace(/ System$/, ''), // answers say "LMS", not "LMS System"
+      url: project.live ?? project.repo,
+    },
     text: lines(
       field('Status', STATUS[project.status]),
       field('Kind', project.type === 'assignment' ? 'assignment or challenge' : 'own project'),
@@ -85,6 +96,7 @@ function educationDocuments() {
     ...timeline.map((entry) => ({
       id: `education-${entry.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
       title: `Education: ${entry.title}`,
+      source: { label: entry.institution, page: 'about' },
       text: lines(
         field('Institution', entry.institution),
         field('Period', entry.period),
@@ -95,6 +107,7 @@ function educationDocuments() {
     {
       id: 'certifications',
       title: 'Certifications',
+      source: { label: 'Certifications', match: 'certification', page: 'about' },
       text: certifications.map((cert) => `${cert.label} (${cert.issued})`).join('\n'),
     },
   ]
@@ -102,6 +115,25 @@ function educationDocuments() {
 
 export function buildDocuments() {
   return [...profileDocuments(), ...jobDocuments(), ...projectDocuments(), ...educationDocuments()]
+}
+
+const MAX_SOURCES = 4
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+// The documents an answer talks about, in the order it mentions them, as links to show
+// under it. Only documents the bot was given count, so a link never points somewhere
+// the answer couldn't have come from.
+export function citedSources(answer, documents) {
+  const found = []
+  for (const { source } of documents) {
+    if (!source || found.some((s) => s.label === source.label)) continue
+    const position = answer.search(new RegExp(`\\b${escapeRegExp(source.match ?? source.label)}`, 'i'))
+    if (position >= 0) found.push({ position, label: source.label, url: source.url, page: source.page })
+  }
+  return found
+    .sort((a, b) => a.position - b.position)
+    .slice(0, MAX_SOURCES)
+    .map(({ position, ...link }) => link) // eslint-disable-line no-unused-vars
 }
 
 export function formatDocuments(documents) {

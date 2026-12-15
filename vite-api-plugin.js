@@ -10,7 +10,7 @@ export function apiDevServer() {
     name: 'api-dev-server',
     apply: 'serve',
     configureServer(server) {
-      const env = loadEnv(server.config.mode, server.config.envDir, 'GEMINI_')
+      const env = loadEnv(server.config.mode, server.config.envDir, ['GEMINI_', 'MONGODB_'])
       for (const [key, value] of Object.entries(env)) process.env[key] ??= value
 
       server.middlewares.use('/api', async (req, res, next) => {

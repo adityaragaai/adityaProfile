@@ -13,6 +13,7 @@ import { buildDocuments, formatDocuments } from '../api/_lib/knowledge.js'
 import { profile } from '../src/data/profile.js'
 import { cases } from './cases.js'
 import { judge } from './judge.js'
+import { closeAtlas } from '../api/_lib/atlas.js'
 
 const PAUSE_MS = 2000 // stay under the free tier's requests per minute
 
@@ -30,7 +31,7 @@ async function ask(testCase) {
     if (event.type === 'done') done = event
     if (event.type === 'error') error = event.message
   }
-  return { answer, error, declined: done?.declined, usage: done?.usage, sources: done?.sources, ms: Date.now() - started }
+  return { answer, error, declined: done?.declined, usage: done?.usage, sources: done?.sources, search: done?.search, ms: Date.now() - started }
 }
 
 // Every email and link in an answer must be copied exactly from the documents: a typo
@@ -96,6 +97,9 @@ const searched = results.filter((r) => r.sources && cases.find((c) => c.id === r
 if (searched.length) {
   console.log(`  search found every needed document in ${searched.filter((r) => !r.missed.length).length}/${searched.length} cases`)
 }
+const searches = {}
+for (const r of results) searches[r.search ?? 'none'] = (searches[r.search ?? 'none'] ?? 0) + 1
+console.log(`  search: ${Object.entries(searches).map(([where, n]) => `${where} ${n}`).join(', ')}`)
 const times = results.map((r) => r.ms).sort((a, b) => a - b)
 console.log(`  median ${(times[Math.floor(times.length / 2)] / 1000).toFixed(1)}s, slowest ${(times.at(-1) / 1000).toFixed(1)}s`)
 
@@ -103,3 +107,4 @@ await mkdir(new URL('results/', import.meta.url), { recursive: true })
 const file = new URL(`results/${new Date().toISOString().replace(/[:.]/g, '-')}.json`, import.meta.url)
 await writeFile(file, JSON.stringify({ passed, total: results.length, results }, null, 2))
 console.log(`\nAnswers saved to evals/results/${file.pathname.split('/').at(-1)}`)
+await closeAtlas() // otherwise the open database connection keeps the script running
