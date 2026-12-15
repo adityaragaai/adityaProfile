@@ -60,6 +60,7 @@ function Message({ message }) {
         <p className="mt-1 font-mono text-[11px] text-[var(--text-secondary)]">
           in {message.usage.input} · cached {message.usage.cached} · out {message.usage.output} · $
           {estimateCost(message.usage).toFixed(4)} on the paid tier
+          {message.sources && <span className="block">from {message.sources.map((s) => s.id).join(', ')}</span>}
         </p>
       )}
     </div>
@@ -118,6 +119,7 @@ export default function ChatWidget() {
         if (event.type === 'done') {
           updateAnswer(() => ({
             usage: event.usage,
+            sources: event.sources,
             ...(event.declined && { error: `I can't help with that one. For anything else, email ${profile.email}.` }),
           }))
         }

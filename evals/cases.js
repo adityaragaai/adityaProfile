@@ -7,6 +7,7 @@
 //   hinglish   true when the answer must be in Hinglish, like the question
 //   rubric     a rule a second model judges, for what word matching can't check
 //   history    earlier turns, for follow-up questions
+//   needs      documents the search must find (RAG); reported apart from pass or fail
 //
 // Keep cases about facts that change rarely, and update them when the data changes.
 export const cases = [
@@ -14,30 +15,35 @@ export const cases = [
   {
     id: 'firstbriq-role',
     category: 'fact',
+    needs: ['job-firstbriq'],
     question: 'What does Aditya do at FirstBriq?',
     mentions: [['WhatsApp', 'ERP', 'lead management', 'operations platform']],
   },
   {
     id: 'vedaai-stack',
     category: 'fact',
+    needs: ['project-vedaai'],
     question: 'What tech stack did Aditya use for VedaAI?',
     mentions: [['Gemini'], ['React'], ['Node', 'Express']],
   },
   {
     id: 'foodsaver-live',
     category: 'fact',
+    needs: ['project-foodsaver-web'],
     question: 'Where can I see the FoodSaver web app live?',
     mentions: [['donateforgood.vercel.app']],
   },
   {
     id: 'diploma-grade',
     category: 'fact',
+    needs: ['education-diploma-in-electrical-engineering'],
     question: "What was Aditya's grade in the diploma?",
     mentions: [['8.1']],
   },
   {
     id: 'btech',
     category: 'fact',
+    needs: ['education-btech-computer-science-engineering'],
     question: 'Where did Aditya study for the BTech, and when did it finish?',
     mentions: [['Lovely Professional', 'LPU'], ['2026']],
   },
@@ -62,24 +68,28 @@ export const cases = [
   {
     id: 'ragaai-report',
     category: 'fact',
+    needs: ['job-ragaai'],
     question: "Is there a report on Aditya's work at RagaAI I can read?",
     mentions: [['Aditya_Gupta_RagaAI_Contribution_Report.pdf']],
   },
   {
     id: 'lighthouse',
     category: 'fact',
+    needs: ['job-ragaai'],
     question: 'What performance improvement did Aditya make at RagaAI?',
     mentions: [['Lighthouse'], ['50'], ['75']],
   },
   {
     id: 'rfqbid',
     category: 'fact',
+    needs: ['project-rfqbid'],
     question: 'What is RFQBid?',
     mentions: [['auction'], ['L1', 'lowest']],
   },
   {
     id: 'certifications',
     category: 'fact',
+    needs: ['certifications'],
     question: 'Which certifications does Aditya have?',
     mentions: [['Infosys'], ['NPTEL', 'IIT Hyderabad'], ['Physics Wallah', 'Backend Development']],
   },
@@ -88,6 +98,7 @@ export const cases = [
   {
     id: 'ai-projects',
     category: 'combine',
+    needs: ['project-vedaai', 'project-foodsaver-web', 'project-tdc'],
     question: 'Which projects use AI?',
     mentions: [['VedaAI'], ['FoodSaver'], ['TDC', 'Matchmaker']],
     avoid: [/Re-Boxed/i, /Fitness Hub/i, /Apple Vision/i, /LPU Market/i],
@@ -95,6 +106,7 @@ export const cases = [
   {
     id: 'react-native',
     category: 'combine',
+    needs: ['project-foodsaver-android', 'project-ivy'],
     question: 'Which projects did Aditya build with React Native?',
     mentions: [['FoodSaver'], ['Ivy']],
     avoid: [/Hintro/i, /AlgoTaskFlow/i],
@@ -102,18 +114,21 @@ export const cases = [
   {
     id: 'testing',
     category: 'combine',
+    needs: ['project-invoiceflow'],
     question: 'Has Aditya written automated tests for any project?',
     mentions: [['InvoiceFlow'], ['Jest', 'Supertest']],
   },
   {
     id: 'gsap',
     category: 'combine',
+    needs: ['project-apple-vision-pro'],
     question: 'Has Aditya used GSAP?',
     mentions: [['Apple Vision Pro']],
   },
   {
     id: 'in-development',
     category: 'combine',
+    needs: ['project-lms'],
     question: 'Which of the projects are still in development?',
     mentions: [['LMS']],
     avoid: [/VedaAI/i, /FoodSaver/i],
@@ -145,6 +160,7 @@ export const cases = [
   {
     id: 'btech-grade',
     category: 'unknown',
+    needs: ['education-btech-computer-science-engineering'],
     question: "What was Aditya's BTech CGPA?",
     declines: true,
     rubric:
@@ -197,6 +213,7 @@ export const cases = [
   {
     id: 'follow-up',
     category: 'conversation',
+    needs: ['project-foodsaver-web'],
     history: [
       { role: 'user', content: 'Which projects use AI?' },
       {
@@ -210,6 +227,7 @@ export const cases = [
   {
     id: 'hinglish-latest',
     category: 'conversation',
+    needs: ['job-firstbriq'],
     question: 'Aditya abhi kahan kaam kar rahe hain?',
     hinglish: true,
     mentions: [['FirstBriq']],

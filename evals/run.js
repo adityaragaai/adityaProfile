@@ -5,7 +5,8 @@
 //
 // Each run is saved to evals/results/ (ignored by git), so two runs can be compared
 // after changing the prompt or the model. Uses the GEMINI_API_KEY in .env.local, and
-// counts against the free tier: about 30 requests, plus one for each rubric.
+// counts against the free tier: about 30 requests, plus one for each rubric and, with
+// RAG, one embedding per question. CHAT_CONTEXT=all npm run eval runs it without RAG.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { POST } from '../api/chat.js'
 import { buildDocuments, formatDocuments } from '../api/_lib/knowledge.js'
@@ -29,7 +30,7 @@ async function ask(testCase) {
     if (event.type === 'done') done = event
     if (event.type === 'error') error = event.message
   }
-  return { answer, error, declined: done?.declined, usage: done?.usage, ms: Date.now() - started }
+  return { answer, error, declined: done?.declined, usage: done?.usage, sources: done?.sources, ms: Date.now() - started }
 }
 
 // Every email and link in an answer must be copied exactly from the documents: a typo
@@ -76,8 +77,13 @@ for (const [i, testCase] of selected.entries()) {
   if (i) await new Promise((resolve) => setTimeout(resolve, PAUSE_MS))
   const result = await ask(testCase)
   const failures = await grade(testCase, result)
-  results.push({ id: testCase.id, category: testCase.category, question: testCase.question, ...result, failures })
-  console.log(`${failures.length ? '✗' : '✓'} ${testCase.id.padEnd(18)} ${(result.ms / 1000).toFixed(1).padStart(5)}s  ${failures.join('; ')}`)
+  // Search and answer fail separately: a wrong answer from the right documents is the
+  // prompt or model's fault; one from the wrong documents is the search's.
+  const found = new Set(result.sources?.map((s) => s.id))
+  const missed = result.sources ? (testCase.needs ?? []).filter((id) => !found.has(id)) : []
+  results.push({ id: testCase.id, category: testCase.category, question: testCase.question, ...result, failures, missed })
+  const notes = [...failures, ...(missed.length ? [`search missed ${missed.join(', ')}`] : [])]
+  console.log(`${failures.length ? '✗' : '✓'} ${testCase.id.padEnd(18)} ${(result.ms / 1000).toFixed(1).padStart(5)}s  ${notes.join('; ')}`)
 }
 
 const passed = results.filter((r) => !r.failures.length).length
@@ -85,6 +91,10 @@ console.log(`\n${passed}/${results.length} passed`)
 for (const category of [...new Set(results.map((r) => r.category))]) {
   const inCategory = results.filter((r) => r.category === category)
   console.log(`  ${category.padEnd(13)} ${inCategory.filter((r) => !r.failures.length).length}/${inCategory.length}`)
+}
+const searched = results.filter((r) => r.sources && cases.find((c) => c.id === r.id).needs)
+if (searched.length) {
+  console.log(`  search found every needed document in ${searched.filter((r) => !r.missed.length).length}/${searched.length} cases`)
 }
 const times = results.map((r) => r.ms).sort((a, b) => a - b)
 console.log(`  median ${(times[Math.floor(times.length / 2)] / 1000).toFixed(1)}s, slowest ${(times.at(-1) / 1000).toFixed(1)}s`)
