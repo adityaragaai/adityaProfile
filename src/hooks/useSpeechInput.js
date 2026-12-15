@@ -9,7 +9,7 @@ const ERRORS = {
   'not-allowed': BLOCKED,
   'service-not-allowed': BLOCKED,
   'audio-capture': 'No microphone was found.',
-  'no-speech': "Didn't hear anything. Tap the mic and try again.",
+  'no-speech': "Didn't hear anything. Tap to try again.",
   network: 'Voice input needs an internet connection.',
   'language-not-supported': "Your browser can't recognise speech in this language.",
 }
@@ -21,15 +21,19 @@ const FALLBACK_ERROR = 'Voice input stopped. Try again, or type your question.'
  *
  * Listens for one question and stops by itself after a pause. `onTranscript` gets
  * everything heard so far each time the transcript grows, so it can be shown live.
+ * `onFinish` gets the whole transcript once listening ends by itself or through stop()
+ * (empty if nothing was heard), but not after cancel().
  */
-export function useSpeechInput(onTranscript) {
+export function useSpeechInput(onTranscript, onFinish) {
   const [listening, setListening] = useState(false)
   const [error, setError] = useState('')
   const recognitionRef = useRef(null)
   const onTranscriptRef = useRef(onTranscript)
+  const onFinishRef = useRef(onFinish)
 
   useEffect(() => {
     onTranscriptRef.current = onTranscript
+    onFinishRef.current = onFinish
   })
 
   useEffect(() => () => recognitionRef.current?.abort(), [])
@@ -40,16 +44,20 @@ export function useSpeechInput(onTranscript) {
     recognition.lang = navigator.language || 'en-US'
     recognition.interimResults = true
     recognition.continuous = false
+    let transcript = ''
     recognition.onresult = (event) => {
       if (recognitionRef.current !== recognition) return // cancelled; ignore late results
-      onTranscriptRef.current(Array.from(event.results, (result) => result[0].transcript).join(''))
+      transcript = Array.from(event.results, (result) => result[0].transcript).join('')
+      onTranscriptRef.current(transcript)
     }
     recognition.onerror = (event) => {
       if (event.error !== 'aborted') setError(ERRORS[event.error] ?? FALLBACK_ERROR)
     }
     recognition.onend = () => {
-      if (recognitionRef.current === recognition) recognitionRef.current = null
       setListening(false)
+      if (recognitionRef.current !== recognition) return // cancelled
+      recognitionRef.current = null
+      onFinishRef.current?.(transcript)
     }
 
     recognitionRef.current = recognition

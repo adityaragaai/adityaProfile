@@ -1,6 +1,8 @@
 // MongoDB Atlas as the vector database. Each portfolio document is stored with its
 // embedding, and Atlas Vector Search finds the ones nearest a question's embedding.
 //
+// Also keeps the question counts for rate limiting.
+//
 // Used only when MONGODB_URI is set. Without it, or when Atlas fails, retrieval.js
 // compares vectors itself from embeddings.json, which gives the same ranking for a set
 // this small: a vector database earns its keep at thousands of documents.
@@ -12,12 +14,25 @@ export const INDEX_NAME = 'vector_index'
 
 // One connection per server instance, reused across requests: connecting takes seconds.
 let client
-export function documentsCollection() {
+function database() {
   client ??= new MongoClient(process.env.MONGODB_URI, {
     appName: 'portfolio-chat',
     serverSelectionTimeoutMS: 4000, // give up finding the cluster after this
   })
-  return client.db(DATABASE).collection(COLLECTION)
+  return client.db(DATABASE)
+}
+
+export const documentsCollection = () => database().collection(COLLECTION)
+
+// How many questions each visitor has asked, for rate limiting (see rateLimit.js).
+// Atlas deletes each count when its time window is over, through a TTL index.
+let countsIndexed
+export function rateLimitCollection() {
+  const collection = database().collection('rate_limits')
+  countsIndexed ??= collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }).catch(() => {
+    countsIndexed = undefined // try again on the next question
+  })
+  return collection
 }
 
 export const closeAtlas = () => client?.close()
