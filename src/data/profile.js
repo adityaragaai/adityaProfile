@@ -1,0 +1,30 @@
+// Who Aditya is and how to reach them, as plain data shared by the site and the
+// chatbot backend (api/). Anything here can be repeated by the chatbot: keep it public.
+export const profile = {
+  name: 'Aditya Gupta',
+  role: 'Full-Stack & AI Engineer',
+  intro: 'AI-native Full-Stack Developer who ships fast and thinks in systems. I build clean, scalable web apps with AI built in: LLM features, RAG and workflow automation, and I\'ve shipped AI features to production at RagaAI and FirstBriq. Obsessed with great UI, sharp logic, and turning ideas into live products.',
+  site: 'https://aditya-profile-26.vercel.app',
+  resume: 'https://drive.google.com/file/d/1KqdbqQFRvCLU8Yi_KsU6f6hhFppqnXBN/view?usp=drive_link',
+  email: 'aditya.gupta.sde26@gmail.com',
+  github: 'https://github.com/Adityaguptawebdev',
+  linkedin: 'https://www.linkedin.com/in/adityagupta-swe/',
+  youtube: 'https://youtu.be/E3hUmiRxPxg?si=9Dv9-4nkeKjc9W4s',
+  location: 'India · Open to Remote',
+  responseTime: 'Usually within 24 hrs',
+  availableFrom: 'Immediately',
+  skills: {
+    ai: ['LLM APIs', 'RAG', 'Gemini', 'OpenAI', 'Workflow Automation'],
+    frontend: ['React.js', 'TypeScript', 'JavaScript', 'HTML', 'CSS'],
+    backend: ['Node.js', 'MongoDB', 'Java', 'SQL', 'Git'],
+    design: ['Figma', 'UI/UX', 'C++'],
+    aiTools: ['Claude', 'Cursor', 'ChatGPT', 'Antigravity'],
+  },
+}
+
+export const availability = [
+  { label: 'Full-Time Roles', status: 'Available', color: 'oklch(0.696 0.17 162.48)' },
+  { label: 'Internships', status: 'Available', color: 'oklch(0.696 0.17 162.48)' },
+  { label: 'Freelance', status: 'Available', color: 'oklch(0.696 0.17 162.48)' },
+  { label: 'Collaborations', status: 'Open', color: 'oklch(0.769 0.188 70.08)' },
+]

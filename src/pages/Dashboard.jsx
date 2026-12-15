@@ -27,6 +27,7 @@ import AnimatedNumber from '@/components/ui/animated-number'
 import FeaturedProjects from '../components/FeaturedProjects'
 import ExperienceCard from '../components/ExperienceCard'
 import GitHubStats from '../components/GitHubStats'
+import { profile } from '../data/profile'
 import { useLeetCode } from '../hooks/useLeetCode'
 import { parseProfile, parseContest, parseBadges } from '../lib/leetcode'
 
@@ -74,7 +75,7 @@ export default function Dashboard({ onNavigate }) {
             <span className="font-light text-[var(--text-secondary)]"> / Full-Stack & AI Engineer</span>
           </h1>
           <p data-reveal-text className="max-w-xl text-[var(--text-secondary)] text-xs md:text-sm leading-5">
-            AI-native Full-Stack Developer who ships fast and thinks in systems. I build clean, scalable web apps with AI built in: LLM features, RAG and workflow automation, and I've shipped AI features to production at RagaAI and FirstBriq. Obsessed with great UI, sharp logic, and turning ideas into live products.
+            {profile.intro}
           </p>
           <div className="flex mt-2 items-center gap-2 md:gap-3">
             <button
@@ -268,7 +269,7 @@ export default function Dashboard({ onNavigate }) {
             <CardContent className="flex p-0 flex-col gap-2">
               <span className="text-[var(--text-secondary)] text-xs leading-4">AI Engineering</span>
               <div className="flex flex-wrap gap-1.5">
-                {['LLM APIs', 'RAG', 'Gemini', 'OpenAI', 'Workflow Automation'].map((t) => (
+                {profile.skills.ai.map((t) => (
                   <span key={t} className="bg-[oklch(0.627_0.265_303.9)]/10 text-[oklch(0.627_0.265_303.9)] border-[oklch(0.627_0.265_303.9)]/20 rounded-full text-[10px] border border-solid px-2 py-0.5">
                     {t}
                   </span>
@@ -276,7 +277,7 @@ export default function Dashboard({ onNavigate }) {
               </div>
               <span className="text-[var(--text-secondary)] text-xs leading-4 mt-1">Frontend</span>
               <div className="flex flex-wrap gap-1.5">
-                {['React.js', 'TypeScript', 'JavaScript', 'HTML', 'CSS'].map((t) => (
+                {profile.skills.frontend.map((t) => (
                   <span key={t} className="flex items-center gap-1 bg-[oklch(0.488_0.243_264.376)]/10 text-[oklch(0.488_0.243_264.376)] border-[oklch(0.488_0.243_264.376)]/20 rounded-full text-[10px] border border-solid px-2 py-0.5">
                     {TECH_ICONS[t] && <img src={TECH_ICONS[t]} alt={t} className="size-3 object-contain" />}
                     {t}
@@ -285,7 +286,7 @@ export default function Dashboard({ onNavigate }) {
               </div>
               <span className="text-[var(--text-secondary)] text-xs leading-4 mt-1">Backend & DB</span>
               <div className="flex flex-wrap gap-1.5">
-                {['Node.js', 'MongoDB', 'Java', 'SQL', 'Git'].map((t) => (
+                {profile.skills.backend.map((t) => (
                   <span key={t} className="flex items-center gap-1 bg-[oklch(0.696_0.17_162.48)]/10 text-[oklch(0.696_0.17_162.48)] border-[oklch(0.696_0.17_162.48)]/20 rounded-full text-[10px] border border-solid px-2 py-0.5">
                     {TECH_ICONS[t] && <img src={TECH_ICONS[t]} alt={t} className="size-3 object-contain" />}
                     {t}
@@ -294,7 +295,7 @@ export default function Dashboard({ onNavigate }) {
               </div>
               <span className="text-[var(--text-secondary)] text-xs leading-4 mt-1">Design & Other</span>
               <div className="flex flex-wrap gap-1.5">
-                {['Figma', 'UI/UX', 'C++'].map((t) => (
+                {profile.skills.design.map((t) => (
                   <span key={t} className="flex items-center gap-1 bg-[oklch(0.769_0.188_70.08)]/10 text-[oklch(0.769_0.188_70.08)] border-[oklch(0.769_0.188_70.08)]/20 rounded-full text-[10px] border border-solid px-2 py-0.5">
                     {TECH_ICONS[t] && <img src={TECH_ICONS[t]} alt={t} className="size-3 object-contain" />}
                     {t}
@@ -307,7 +308,7 @@ export default function Dashboard({ onNavigate }) {
                   <span className="text-[var(--text-secondary)] text-xs leading-4">AI-Native Workflow</span>
                 </div>
                 <div className="flex flex-wrap gap-1">
-                  {['Claude', 'Cursor', 'ChatGPT', 'Antigravity'].map((t) => (
+                  {profile.skills.aiTools.map((t) => (
                     <span key={t} className="bg-[oklch(0.769_0.188_70.08)]/10 text-[oklch(0.769_0.188_70.08)] border-[oklch(0.769_0.188_70.08)]/20 rounded-full text-[10px] border-1 border-solid px-2 py-0.5">{t}</span>
                   ))}
                 </div>

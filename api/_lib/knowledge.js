@@ -1,0 +1,109 @@
+// Turns the site's data files into text an LLM can read.
+//
+// Each project, job and degree becomes its own small document. For now every document
+// goes into the prompt; with RAG, these same documents become the chunks that get
+// embedded and searched.
+import { projects } from '../../src/data/projects.js'
+import { jobs } from '../../src/data/jobs.js'
+import { timeline, certifications, honors } from '../../src/data/education.js'
+import { profile, availability } from '../../src/data/profile.js'
+
+// Joins the lines that have a value, so a missing link never shows up as "undefined".
+const lines = (...items) => items.filter(Boolean).join('\n')
+const field = (label, value) => value && `${label}: ${value}`
+
+const STATUS = { PRODUCTION: 'shipped', BETA: 'beta, still in development' }
+
+function profileDocuments() {
+  return [
+    {
+      id: 'profile',
+      title: `About ${profile.name}`,
+      text: lines(
+        field('Role', profile.role),
+        field('In their own words', profile.intro),
+        field('AI skills', profile.skills.ai.join(', ')),
+        field('Frontend skills', profile.skills.frontend.join(', ')),
+        field('Backend and database skills', profile.skills.backend.join(', ')),
+        field('Design and other skills', profile.skills.design.join(', ')),
+        field('AI tools used daily', profile.skills.aiTools.join(', ')),
+        field('Other activities', honors.join('; ')),
+      ),
+    },
+    {
+      id: 'contact',
+      title: 'Contact and availability',
+      text: lines(
+        field('Email', profile.email),
+        field('LinkedIn', profile.linkedin),
+        field('GitHub', profile.github),
+        field('YouTube', profile.youtube),
+        field('Resume', profile.resume),
+        field('Contact page', `${profile.site}/contact`),
+        field('Location', profile.location),
+        field('Reply time', profile.responseTime),
+        field('Can start', profile.availableFrom),
+        field('Open to', availability.map((a) => `${a.label} (${a.status})`).join(', ')),
+      ),
+    },
+  ]
+}
+
+function jobDocuments() {
+  return jobs.map((job) => ({
+    id: `job-${job.id}`,
+    title: `Work experience: ${job.title}, ${job.company}`,
+    text: lines(
+      field('Period', job.period),
+      field('Current role', job.current ? 'yes' : 'no'),
+      field('Details', job.desc),
+      field('Skills used', job.tags.join(', ')),
+      job.report && field(job.report.title, `${profile.site}${job.report.href}`),
+    ),
+  }))
+}
+
+function projectDocuments() {
+  return projects.map((project) => ({
+    id: `project-${project.id}`,
+    title: `Project: ${project.name}`,
+    text: lines(
+      field('Status', STATUS[project.status]),
+      field('Kind', project.type === 'assignment' ? 'assignment or challenge' : 'own project'),
+      field('Details', project.desc),
+      field('Tech stack', project.tags.join(', ')),
+      project.live !== project.repo && field('Live site', project.live),
+      field(project.repoBack ? 'Frontend code' : 'Code', project.repo),
+      field('Backend code', project.repoBack),
+      field('Video', project.youtube),
+    ),
+  }))
+}
+
+function educationDocuments() {
+  return [
+    ...timeline.map((entry) => ({
+      id: `education-${entry.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+      title: `Education: ${entry.title}`,
+      text: lines(
+        field('Institution', entry.institution),
+        field('Period', entry.period),
+        field('Grade', entry.grade),
+        field('Details', entry.desc),
+      ),
+    })),
+    {
+      id: 'certifications',
+      title: 'Certifications',
+      text: certifications.map((cert) => `${cert.label} (${cert.issued})`).join('\n'),
+    },
+  ]
+}
+
+export function buildDocuments() {
+  return [...profileDocuments(), ...jobDocuments(), ...projectDocuments(), ...educationDocuments()]
+}
+
+export function formatDocuments(documents) {
+  return documents.map((doc) => `<document title="${doc.title}">\n${doc.text}\n</document>`).join('\n\n')
+}

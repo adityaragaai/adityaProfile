@@ -22,76 +22,17 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { timeline, honors, certifications as certificationData } from '../data/education'
 
-const timeline = [
-  {
-    title: 'BTech Computer Science Engineering',
-    institution: 'Lovely Professional University',
-    period: '2023 — 2026',
-    dotColor: 'oklch(0.696 0.17 162.48)',
-    current: false,
-    desc: 'Completed a B.Tech in CSE in 2026 with a focus on full-stack web development, data structures, algorithms, and software engineering. Active member of the campus developer community.',
-    tags: ['Full-Stack Dev', 'DSA', 'Software Engineering', 'Project Management'],
-  },
-  {
-    title: 'Diploma in Electrical Engineering',
-    institution: 'Buddha Polytechnic College',
-    grade: 'CGPA 8.1 / 10',
-    period: '2020 — 2023',
-    dotColor: 'oklch(0.769 0.188 70.08)',
-    current: false,
-    desc: 'Completed a three-year technical diploma with a CGPA of 8.1/10, developing a strong foundation in engineering principles, mathematics, and problem-solving that now underlies my approach to software development.',
-    tags: ['Electrical Engg.', 'Mathematics', 'Physics', 'PLC', 'C++'],
-  },
-  {
-    title: 'Class 12 · Science (PCM)',
-    institution: 'U.P. Board',
-    period: '2018 — 2020',
-    dotColor: 'oklch(0.627 0.265 303.9)',
-    current: false,
-    desc: 'Completed higher secondary education with Physics, Chemistry, and Mathematics. Developed a strong analytical foundation that drives my engineering mindset.',
-    tags: ['Physics', 'Chemistry', 'Mathematics'],
-  },
-  {
-    title: 'Class 10 · Secondary Education',
-    institution: 'U.P. Board',
-    period: '2016 — 2018',
-    dotColor: 'oklch(0.769 0.188 70.08)',
-    current: false,
-    desc: 'Completed secondary schooling with a focus on Science and Mathematics. Built early curiosity in technology and logical reasoning that shaped future academic choices.',
-    tags: ['Science', 'Mathematics', 'English'],
-  },
-]
+// Certificate images for data/education.js, by id.
+const CERT_IMAGES = {
+  'infosys-frontend': certInfosys,
+  'nptel-safe-ai': certNptel,
+  'techsaksham': certTechsaksham,
+  'pw-backend': certPwskills,
+}
 
-const certifications = [
-  {
-    label: 'Front-End Web Developer',
-    issued: 'May 2025 · Infosys Springboard',
-    image: certInfosys,
-  },
-  {
-    label: 'Responsible and Safe AI System',
-    issued: 'Oct 2024 · IIT Hyderabad / NPTEL',
-    image: certNptel,
-  },
-  {
-    label: 'AI Internship – TechSaksham',
-    issued: 'Sep–Dec 2024 · Microsoft & SAP CSR',
-    image: certTechsaksham,
-  },
-  {
-    label: 'Backend Development – Node.js, Express, SQL, MongoDB',
-    issued: 'Nov 2023 · Physics Wallah',
-    image: certPwskills,
-  },
-]
-
-const honors = [
-  'Content Creator for 10+ YouTubers',
-  'Mentor available on Unstop platform',
-  'AlgoStrive YouTube channel — tech education',
-  'Campus developer society member · LPU',
-]
+const certifications = certificationData.map((cert) => ({ ...cert, image: CERT_IMAGES[cert.id] }))
 
 export default function Education() {
   const [lightbox, setLightbox] = useState(null)
