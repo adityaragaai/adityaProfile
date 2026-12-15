@@ -19,6 +19,7 @@ import {
   Keyboard,
   MessageCircle,
   Mic,
+  Minimize2,
   RotateCcw,
   Settings2,
   Square,
@@ -26,6 +27,8 @@ import {
 } from 'lucide-react'
 import { MAX_QUESTION_CHARS, estimateCost } from '@/lib/chat'
 import { LinkedText, Sources } from '@/components/ChatLinks'
+import { toRoman } from '@/lib/hindi'
+import { profile } from '@/data/profile'
 import VoiceScreen from '@/components/VoiceScreen'
 import { useChat } from '@/hooks/useChat'
 import { useDraggable } from '@/hooks/useDraggable'
@@ -111,11 +114,13 @@ const Message = memo(function Message({ message }) {
         className="ml-10 self-end whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-[var(--invert-bg)] px-3.5 py-2 text-sm leading-5 text-[var(--invert-text)]"
       >
         {message.voice && <Mic className="mr-1.5 inline size-3 -translate-y-px opacity-60" aria-label="Asked by voice" />}
-        {message.content}
+        {message.voice ? toRoman(message.content) : message.content}
       </motion.p>
     )
   }
   const finished = !message.pending && message.content && !message.error
+  // Spoken Hindi answers are written in Devanagari for the voice, shown in English letters.
+  const text = message.romanize ? toRoman(message.content) : message.content
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -125,7 +130,7 @@ const Message = memo(function Message({ message }) {
     >
       {message.content && (
         <p className="whitespace-pre-wrap break-words">
-          <LinkedText text={message.content} />
+          <LinkedText text={text} />
           {message.pending && (
             <span
               aria-hidden
@@ -144,7 +149,7 @@ const Message = memo(function Message({ message }) {
       {message.error && <p className="text-[var(--accent-red)]">{message.error}</p>}
       {finished && (
         <div className="-ml-1.5 mt-1 flex">
-          <CopyButton text={message.content} />
+          <CopyButton text={text} />
         </div>
       )}
       {import.meta.env.DEV && message.usage && (
@@ -261,43 +266,85 @@ function VoiceBar({ voice, transcript, error }) {
 
 // Phones: the closed chat is a glowing mic in the middle of the bottom edge, so talking
 // to AI Aditya is one tap away. Typing is the small button beside it.
-function PhoneDock({ canTalk, onTalk, onType }) {
+// The glowing ring around the phone's mic buttons.
+const GLOW =
+  'absolute rounded-full bg-[conic-gradient(var(--accent-blue-soft),var(--accent-violet),var(--accent-emerald),var(--accent-blue-soft))] opacity-90 motion-safe:animate-[spin_4s_linear_infinite]'
+
+// Phones: a big mic in the middle at first. Shrinking it leaves a small "AI Aditya"
+// pill in the bottom-left corner that covers less of the page and does the same thing.
+function PhoneDock({ canTalk, onTalk, onType, small, onShrink, focusPill }) {
+  const pillRef = useRef(null)
+
+  // Focus follows the visitor's tap on "Make this smaller", not a page load.
+  useEffect(() => {
+    if (small && focusPill) pillRef.current?.focus()
+  }, [small, focusPill])
+
+  const bottom = { bottom: 'calc(1rem + env(safe-area-inset-bottom))' }
+  const label = canTalk ? 'Talk to AI Aditya' : 'Chat with AI Aditya'
+
+  if (small) {
+    return (
+      <motion.button
+        ref={pillRef}
+        type="button"
+        onClick={canTalk ? onTalk : onType}
+        aria-label={label}
+        initial={{ opacity: 0, x: -24, scale: 0.8 }}
+        animate={{ opacity: 1, x: 0, scale: 1 }}
+        exit={{ opacity: 0, x: -24, scale: 0.8 }}
+        whileTap={{ scale: 0.94 }}
+        style={bottom}
+        className={`fixed left-4 z-40 flex h-11 items-center gap-2 rounded-full border border-solid border-[var(--line-15)] bg-[var(--invert-bg)] py-1 pl-1 pr-4 text-sm font-semibold text-[var(--invert-text)] shadow-lg ${focusRing}`}
+      >
+        <span className="relative grid size-9 place-items-center">
+          <span aria-hidden className={`-inset-0.5 blur-[3px] ${GLOW}`} />
+          <span className="relative grid size-full place-items-center rounded-full bg-[var(--invert-bg)]">
+            {canTalk ? <Mic className="size-4" /> : <MessageCircle className="size-4" />}
+          </span>
+        </span>
+        AI Aditya
+      </motion.button>
+    )
+  }
+
+  const sideButton = `pointer-events-auto grid size-10 place-items-center rounded-full border border-solid border-[var(--line-15)] bg-[var(--bg-panel)] text-[var(--text-secondary)] shadow-lg ${focusRing}`
   return (
     <motion.div
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 24 }}
       className="pointer-events-none fixed inset-x-0 z-40 flex flex-col items-center gap-2"
-      style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
+      style={bottom}
     >
       <p className="rounded-full border border-solid border-[var(--line-15)] bg-[var(--bg-panel)] px-3 py-1 text-xs font-medium leading-4 text-[var(--text-primary)] shadow-lg">
         {canTalk ? 'Tap to talk to AI Aditya' : 'Chat with AI Aditya'}
       </p>
       {/* Equal columns either side keep the mic exactly in the middle. */}
       <div className="grid grid-cols-[2.5rem_auto_2.5rem] items-center gap-4">
-        <span />
+        <button
+          type="button"
+          onClick={onShrink}
+          aria-label="Make this smaller"
+          title="Make this smaller"
+          className={sideButton}
+        >
+          <Minimize2 className="size-4" />
+        </button>
         <motion.button
           type="button"
           onClick={canTalk ? onTalk : onType}
-          aria-label={canTalk ? 'Talk to AI Aditya' : 'Chat with AI Aditya'}
+          aria-label={label}
           whileTap={{ scale: 0.92 }}
           className={`pointer-events-auto relative grid size-16 place-items-center rounded-full ${focusRing}`}
         >
-          <span
-            aria-hidden
-            className="absolute -inset-1 rounded-full bg-[conic-gradient(var(--accent-blue-soft),var(--accent-violet),var(--accent-emerald),var(--accent-blue-soft))] opacity-90 blur-[4px] motion-safe:animate-[spin_4s_linear_infinite]"
-          />
+          <span aria-hidden className={`-inset-1 blur-[4px] ${GLOW}`} />
           <span className="relative grid size-full place-items-center rounded-full bg-[var(--invert-bg)] text-[var(--invert-text)] shadow-xl">
             {canTalk ? <Mic className="size-7" /> : <MessageCircle className="size-7" />}
           </span>
         </motion.button>
         {canTalk ? (
-          <button
-            type="button"
-            onClick={onType}
-            aria-label="Chat by typing"
-            className={`pointer-events-auto grid size-10 place-items-center rounded-full border border-solid border-[var(--line-15)] bg-[var(--bg-panel)] text-[var(--text-secondary)] shadow-lg ${focusRing}`}
-          >
+          <button type="button" onClick={onType} aria-label="Chat by typing" className={sideButton}>
             <Keyboard className="size-4" />
           </button>
         ) : (
@@ -308,17 +355,31 @@ function PhoneDock({ canTalk, onTalk, onType }) {
   )
 }
 
+// Whether the phone dock was shrunk, remembered until the tab closes: each new visit
+// starts with the big mic in the middle again.
+const DOCK_KEY = 'chat-dock-small'
+const dockWasShrunk = () => {
+  try {
+    return sessionStorage.getItem(DOCK_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 export default function ChatWidget() {
   const chat = useChat()
   const { messages, draft, setDraft, busy, ask, voice, dictation } = chat
   const [open, setOpen] = useState(false)
   const [voiceScreen, setVoiceScreen] = useState(false) // phones: the full-screen voice view
+  const [dockSmall, setDockSmall] = useState(dockWasShrunk) // phones: mic shrunk to a corner pill
+  const [justShrunk, setJustShrunk] = useState(false)
   const inputRef = useRef(null)
   const launcherRef = useRef(null)
   const logRef = useRef(null)
   const panelRef = useRef(null)
   const drag = useDraggable()
   const isPhone = useMediaQuery('(max-width: 639px)')
+  const { available } = chat // false while the Gemini quota is used up
 
   const focusInput = () => canFocusInput() && inputRef.current?.focus()
 
@@ -346,6 +407,16 @@ export default function ChatWidget() {
     } else setOpen(true)
   }
 
+  function shrinkDock() {
+    setDockSmall(true)
+    setJustShrunk(true)
+    try {
+      sessionStorage.setItem(DOCK_KEY, '1')
+    } catch {
+      // private mode: it stays small until the page closes
+    }
+  }
+
   // From the voice view to the chat window: same conversation, and it keeps talking.
   function showChat() {
     setVoiceScreen(false)
@@ -367,9 +438,19 @@ export default function ChatWidget() {
   function close() {
     voice.end()
     setOpen(false)
+    setVoiceScreen(false) // the chat may be showing because the voice view had to close
     // The launcher is only focusable again once the panel is gone.
     requestAnimationFrame(() => launcherRef.current?.focus())
   }
+
+  // Quota used up: stop listening, but let it finish saying so.
+  useEffect(() => {
+    if (!available && voice.on && !busy && voice.phase !== 'speaking') voice.end()
+  }, [available, voice, busy])
+  // Then a visitor on the full-screen voice view sees the chat window, where the notice
+  // explains it.
+  const showVoiceScreen = voiceScreen && (available || voice.on)
+  const panelOpen = open || (voiceScreen && !showVoiceScreen)
 
   function onPanelKeyDown(event) {
     if (event.key === 'Escape' && !chat.hush()) close()
@@ -379,11 +460,18 @@ export default function ChatWidget() {
   const status = chat.listening
     ? 'Listening… ask your question'
     : chat.speechError || (left > 0 && left <= 3 ? `${left} question${left === 1 ? '' : 's'} left for now` : '')
+  const backAt = chat.backAt
+    ? new Date(chat.backAt).toLocaleString([], {
+        hour: 'numeric',
+        minute: '2-digit',
+        ...(new Date(chat.backAt).toDateString() !== new Date().toDateString() && { weekday: 'short' }),
+      })
+    : ''
 
   return (
     <MotionConfig reducedMotion="user">
       <AnimatePresence initial={false}>
-        {voiceScreen ? (
+        {showVoiceScreen ? (
           <VoiceScreen
             key="voice"
             voice={voice}
@@ -393,9 +481,17 @@ export default function ChatWidget() {
             onShowChat={showChat}
             onClose={endVoiceScreen}
           />
-        ) : !open && isPhone ? (
-          <PhoneDock key="dock" canTalk={voice.supported} onTalk={talk} onType={() => setOpen(true)} />
-        ) : !open ? (
+        ) : !panelOpen && !available ? null : !panelOpen && isPhone ? (
+          <PhoneDock
+            key={dockSmall ? 'pill' : 'dock'}
+            small={dockSmall}
+            canTalk={voice.supported}
+            onTalk={talk}
+            onType={() => setOpen(true)}
+            onShrink={shrinkDock}
+            focusPill={justShrunk}
+          />
+        ) : !panelOpen ? (
           <motion.button
             key="launcher"
             ref={launcherRef}
@@ -452,11 +548,14 @@ export default function ChatWidget() {
               <div className="min-w-0 flex-1">
                 <h2 className="text-sm font-semibold leading-5">AI Aditya</h2>
                 <p className="flex items-center gap-1.5 text-xs leading-4 text-[var(--text-secondary)]">
-                  <span className="size-1.5 rounded-full bg-[var(--accent-emerald)]" aria-hidden />
-                  AI version · answers from my portfolio
+                  <span
+                    className={`size-1.5 rounded-full ${available ? 'bg-[var(--accent-emerald)]' : 'bg-[var(--accent-amber)]'}`}
+                    aria-hidden
+                  />
+                  {available ? 'AI version · answers from my portfolio' : 'Taking a break · back by itself'}
                 </p>
               </div>
-              {voice.supported && (
+              {voice.supported && available && (
                 <button
                   type="button"
                   data-no-drag
@@ -552,6 +651,15 @@ export default function ChatWidget() {
 
             {voice.on ? (
               <VoiceBar voice={{ ...voice, end: typeInstead }} transcript={draft} error={chat.speechError} />
+            ) : !available ? (
+              <p role="status" className="border-t border-solid border-[var(--line-10)] p-3 text-xs leading-5 text-[var(--text-secondary)]">
+                I'm taking a break: my free AI limit is used up for now. I'll be back by myself
+                {backAt ? ` around ${backAt}` : ' soon'}. Meanwhile, email me at{' '}
+                <a href={`mailto:${profile.email}`} className="font-medium text-[var(--text-primary)] underline underline-offset-2">
+                  {profile.email}
+                </a>
+                .
+              </p>
             ) : (
               <form
                 onSubmit={(e) => {

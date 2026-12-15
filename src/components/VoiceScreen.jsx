@@ -9,6 +9,7 @@ import { useEffect, useRef } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { MessageSquareText, X } from 'lucide-react'
 import { Sources } from '@/components/ChatLinks'
+import { toRoman } from '@/lib/hindi'
 
 const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue-soft)]'
 
@@ -87,7 +88,7 @@ export default function VoiceScreen({ voice, transcript, error, answer, onShowCh
     phase === 'listening'
       ? transcript
       : phase === 'speaking'
-        ? voice.caption
+        ? toRoman(voice.caption) // Hindi is spoken from Devanagari but shown in English letters
         : phase === 'idle'
           ? error || answer?.error || ''
           : ''

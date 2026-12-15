@@ -21,6 +21,13 @@ export const profile = {
     design: ['Figma', 'UI/UX', 'C++'],
     aiTools: ['Claude', 'Cursor', 'ChatGPT', 'Antigravity'],
   },
+  // From the latest resume. Only the chatbot uses these for now.
+  moreSkills: ['Python', 'Express.js', 'Spring Boot', 'Tailwind CSS', 'MySQL', 'AWS', 'Docker', 'GitHub', 'Postman'],
+  achievements: [
+    'Solved 500+ LeetCode and GeeksforGeeks problems',
+    'Ranked #1 among 60+ students in the Diploma in Electrical Engineering',
+    'Gold medalist in table tennis (singles and team); led 10+ players in regional events',
+  ],
 }
 
 export const availability = [

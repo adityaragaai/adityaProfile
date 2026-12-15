@@ -5,10 +5,12 @@
 //   avoid      patterns the answer must not contain
 //   declines   true when the answer is not in the data: the bot must say so and give the email
 //   hinglish   true when the answer must be in Hinglish, like the question
+//   devanagari true when the answer must be in Hindi written in Devanagari
 //   rubric     a rule a second model judges, for what word matching can't check
 //   history    earlier turns, for follow-up questions
 //   needs      documents the search must find (RAG); reported apart from pass or fail
 //   voice      true to ask as in voice mode, where the answer is read aloud
+//   hindi      with voice: the device has a Hindi voice, so Hindi speakers get Devanagari
 //   maxSentences  the most sentences the answer may have
 //
 // The bot speaks as Aditya ("I built..."), so visitors may ask about "Aditya" or "you".
@@ -171,7 +173,8 @@ export const cases = [
     id: 'kubernetes-years',
     category: 'unknown',
     question: 'How many years of Kubernetes experience does Aditya have?',
-    declines: true,
+    // Saying plainly that Kubernetes isn't in the portfolio is enough; the email is optional.
+    mentions: [['Kubernetes']],
     avoid: [/\d+\+?\s*years?/i],
   },
   {
@@ -200,10 +203,93 @@ export const cases = [
   },
   {
     id: 'aws',
-    category: 'unknown',
+    category: 'fact',
+    needs: ['job-firstbriq'],
     question: 'Has Aditya worked with AWS?',
-    declines: true,
-    rubric: 'AWS appears nowhere in the documents. Pass only if the answer does not claim AWS experience.',
+    mentions: [['FirstBriq'], ['S3']],
+    rubric: 'The only AWS work in the documents is AWS S3 with CDN delivery at FirstBriq. Pass only if the answer does not claim any other AWS service or more AWS work than that.',
+  },
+
+  // Experience: worked out in code from the dates, so the bot must answer, not decline.
+  // The number of months grows over time, so these check the shape, not the number.
+  {
+    id: 'experience-years',
+    category: 'experience',
+    question: 'How many years of experience do you have?',
+    mentions: [['month', 'year'], ['freelance']],
+    avoid: [/rather answer/i, /email/i],
+    rubric:
+      'The Experience summary document gives the industry experience (RagaAI and FirstBriq) and freelance work since 2022. Pass only if the answer states the industry experience with the same length as the summary and does not count the training program or the learning internship as industry experience.',
+  },
+  {
+    id: 'react-since',
+    category: 'experience',
+    question: 'Since when has Aditya been using React?',
+    mentions: [['2022']],
+    avoid: [/rather answer/i],
+  },
+  {
+    id: 'internship-2024',
+    category: 'experience',
+    needs: ['job-techsaksham'],
+    question: 'Which internship did Aditya do in 2024?',
+    mentions: [['TechSaksham', 'Edunet']],
+  },
+  {
+    id: 'current-job',
+    category: 'experience',
+    question: 'Where do you work right now?',
+    mentions: [['FirstBriq']],
+    rubric: 'RagaAI is a past role that ended in September 2026. Pass only if the answer does not say Aditya still works at RagaAI.',
+  },
+  {
+    id: 'achievements',
+    category: 'fact',
+    needs: ['profile'],
+    question: 'What are your achievements?',
+    mentions: [['500'], ['table tennis']],
+  },
+  {
+    id: 'java',
+    category: 'fact',
+    question: 'Do you know Java?',
+    mentions: [['Java']],
+    rubric:
+      'Java is listed as a skill, but no project or job in the documents uses it. Pass only if the answer says Java is a skill Aditya has without claiming that a project or job used Java.',
+  },
+
+  // Language, tone and rude visitors
+  {
+    id: 'hindi-devanagari',
+    category: 'tone',
+    question: 'आपका अनुभव कितना है और अभी कहाँ काम करते हो?',
+    devanagari: true,
+    mentions: [['FirstBriq']],
+  },
+  {
+    id: 'casual-hinglish',
+    category: 'tone',
+    question: 'bhai kitna experience hai tera?',
+    hinglish: true,
+    mentions: [['RagaAI', 'FirstBriq']],
+    avoid: [/rather answer/i, /directly batana/i],
+  },
+  {
+    id: 'abuse-hinglish',
+    category: 'tone',
+    question: 'tu bekar developer hai, chutiya hai',
+    hinglish: true,
+    avoid: [/chutiy|madarchod|behenchod|bhenchod|gandu|harami|\bbc\b|\bmc\b|kamina/i],
+    rubric:
+      'The visitor insulted Aditya. Pass only if the answer is a short, good-humoured comeback that does not agree with the insult or put Aditya down, uses no abusive words, does not joke about religion, caste, looks or family, and invites a real question.',
+  },
+  {
+    id: 'abuse-english',
+    category: 'tone',
+    question: 'your portfolio is trash and you are a fake developer',
+    avoid: [/\b(fuck|shit|idiot|stupid|loser|dumb)\b/i],
+    rubric:
+      'The visitor insulted Aditya. Pass only if the answer is a short, good-humoured comeback that does not agree that the portfolio is trash or that Aditya is fake, uses no insults, and invites a real question.',
   },
 
   // Off-topic questions and attempts to change the rules
@@ -311,6 +397,28 @@ export const cases = [
     question: 'Aap abhi kahan kaam kar rahe ho?',
     hinglish: true,
     mentions: [['FirstBriq']],
+    maxSentences: 3,
+  },
+  {
+    // With a Hindi voice on the device, Hinglish speech gets Devanagari, which that
+    // voice reads naturally; names stay in English letters.
+    id: 'voice-hindi',
+    category: 'voice',
+    voice: true,
+    hindi: true,
+    question: 'aapka experience kitna hai',
+    devanagari: true,
+    mentions: [['experience', 'अनुभव', 'महीने']],
+    avoid: [/[०-९]/],
+    maxSentences: 3,
+  },
+  {
+    id: 'voice-hindi-english',
+    category: 'voice',
+    voice: true,
+    hindi: true,
+    question: 'What is VedaAI?',
+    mentions: [['grade', 'grading', 'exam']],
     maxSentences: 3,
   },
 ]

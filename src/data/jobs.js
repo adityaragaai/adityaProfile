@@ -1,25 +1,45 @@
 // Work history as plain data, shared by the site and the chatbot backend (api/).
 // Newest first; `current: true` marks ongoing roles. Logos are added in experience.js.
+// `start` and `end` (year-month, or just a year when the month isn't known) let the
+// chatbot work out how long each role lasted; `end: null` means it is still going.
+// `kind` says what the role counts as: a job, an internship program, training or
+// freelance work. `highlights` are the resume's bullet points: only the chatbot uses them.
 export const jobs = [
   {
     id: 'firstbriq',
-    title: 'Product Software Engineer (Freelance)',
-    company: 'FirstBriq · Remote',
-    period: 'Sep 2026 — Present',
+    title: 'Product Software Engineer Intern',
+    company: 'FirstBriq · Bengaluru, India (Remote)',
+    period: 'Oct 2026 — Present',
+    start: '2026-10',
+    end: null,
+    kind: 'job',
     current: true,
     dotColor: 'oklch(0.488 0.243 264.376)',
     desc: 'Own product features end to end, from scoping with the founders through design, build, deploy and iteration. Building FirstBriq\'s operations platform for interior and construction teams: WhatsApp-to-ERP workflow automation, AI-assisted lead management and the dashboards PMs use to review and approve changes. Ship full-stack features with React, Next.js and Tailwind on the frontend and typed Node.js / Express APIs on MongoDB, with validation, background jobs and tests built in.',
     tags: ['React.js', 'Next.js', 'TypeScript', 'Node.js', 'Express.js', 'MongoDB', 'Tailwind CSS'],
+    highlights: [
+      'Shipped 3+ full-stack product features using React.js, TypeScript, Node.js, MongoDB and REST APIs, owning frontend UI, backend services and production deployment.',
+      'Built Node.js and MongoDB backend services with AWS S3 and CDN delivery, cutting media load time by 30%.',
+      'Reviewed 30+ pull requests and managed Git workflows and CI/CD pipelines, enabling weekly Agile releases.',
+    ],
   },
   {
     id: 'ragaai',
     title: 'SDE Intern',
-    company: 'RagaAI · Bengaluru, India',
-    period: 'Jan 2026 — Present',
-    current: true,
+    company: 'RagaAI · Bengaluru, India (Hybrid)',
+    period: 'Feb 2026 — Sep 2026 · 8 months',
+    start: '2026-02',
+    end: '2026-09',
+    kind: 'job',
+    current: false,
     dotColor: 'oklch(0.488 0.243 264.376)',
     desc: 'Shipped production features across RagaAI\'s Clinical Ops, CMS, and Denver Allergy products — fax classification and AI-assisted billing collections dashboards, review management with AI replies, and a support-ticket workflow with email notifications. Built 20+ reusable React and TypeScript components integrated with Node.js, MongoDB, and REST APIs, and lifted Lighthouse performance from 50 to 75 on a live client site.',
     tags: ['React.js', 'TypeScript', 'Node.js', 'MongoDB', 'REST APIs'],
+    highlights: [
+      'Launched 5+ production-ready frontend features using React.js and TypeScript, including a multi-tenant ClinicalOps platform and a Collections Analytics Dashboard.',
+      'Engineered 20+ reusable, responsive UI components with React.js, Tailwind CSS and Framer Motion, connected to Node.js, MongoDB and REST APIs.',
+      'Worked with the Backend, QA and Product teams to resolve 40+ bugs, reducing page load time by 35% through lazy loading and optimized state management in Agile sprints.',
+    ],
     report: {
       title: 'Developer Contribution Report — RagaAI',
       meta: '18 pages · Clinical Ops, CMS, Denver Allergy',
@@ -31,6 +51,9 @@ export const jobs = [
     title: 'AI: Transformative Learning Intern',
     company: 'Edunet Foundation · Remote',
     period: '2024 · 2 months',
+    start: '2024',
+    end: '2024',
+    kind: 'learning internship program',
     current: false,
     dotColor: 'oklch(0.696 0.17 162.48)',
     desc: 'Participated in Microsoft & SAP\'s TechSaksham initiative, exploring AI applications across industries. Focused on machine learning fundamentals, AI ethics, and real-world data analysis pipelines.',
@@ -41,6 +64,9 @@ export const jobs = [
     title: 'Full-Stack Developer Trainee',
     company: 'PW Skills — Sigma Batch 1.0',
     period: 'Jul 2023 — Mar 2024 · 9 months',
+    start: '2023-07',
+    end: '2024-03',
+    kind: 'training program',
     current: false,
     dotColor: 'oklch(0.696 0.17 162.48)',
     desc: 'Completed an intensive Full-Stack Web Development program. Mastered the MERN stack — HTML, CSS, JavaScript, React.js, Node.js, and MongoDB — while building multiple real-world projects from scratch.',
@@ -51,6 +77,9 @@ export const jobs = [
     title: 'Freelance Web Developer',
     company: 'Self-employed · Remote',
     period: '2022 — Jun 2026',
+    start: '2022',
+    end: '2026-06',
+    kind: 'freelance',
     current: false,
     dotColor: 'oklch(0.627 0.265 303.9)',
     desc: 'Delivered responsive web applications and UI/UX designs for clients. Managed social media content and video production for 10+ YouTubers as a Content Creator and Social Media Manager.',

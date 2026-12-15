@@ -9,12 +9,13 @@
  *   thinks or talks interrupts it. The answer comes from the same /api/chat as typed
  *   questions, asked to be short and without links, and still appears on screen.
  */
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChatContext } from '@/hooks/useChat'
 import { useSpeechInput } from '@/hooks/useSpeechInput'
 import { useSpeechOutput } from '@/hooks/useSpeechOutput'
-import { MAX_QUESTION_CHARS, streamChat } from '@/lib/chat'
-import { takeSentences } from '@/lib/speech'
+import { MAX_QUESTION_CHARS, fetchStatus, streamChat } from '@/lib/chat'
+import { DEVANAGARI, listenLang, takeSentences } from '@/lib/speech'
+import { toRoman } from '@/lib/hindi'
 import { profile } from '@/data/profile'
 
 const CONNECTION_ERROR = "I couldn't reach the server. Check your connection and try again."
@@ -23,6 +24,8 @@ const DECLINED = `I can't help with that one. For anything else, email me at ${p
 // What was typed before the mic was pressed, followed by what was said.
 const withSpoken = (typed, spoken) =>
   (typed.trim() ? `${typed.trimEnd()} ${spoken.trimStart()}` : spoken).slice(0, MAX_QUESTION_CHARS)
+
+const STATUS_EVERY_MS = 5 * 60_000
 
 let lastId = 0
 const nextId = () => ++lastId
@@ -33,6 +36,8 @@ export default function ChatProvider({ children }) {
   const [busy, setBusy] = useState(false)
   const [voiceOn, setVoiceOn] = useState(false)
   const [remaining, setRemaining] = useState(Infinity) // questions left before the rate limit
+  // While the Gemini quota is used up: when it should be back (ms). 0 means available.
+  const [pausedUntil, setPausedUntil] = useState(0)
   const requestRef = useRef(null)
   // Event handlers read these, so they must not wait for a re-render.
   const busyRef = useRef(false)
@@ -41,11 +46,39 @@ export default function ChatProvider({ children }) {
 
   const tts = useSpeechOutput(() => nextTurn())
   const speech = useSpeechInput(
-    (spoken) => setDraft(withSpoken(typedRef.current, spoken)),
+    // Hindi speech is shown in English letters, like the answers.
+    (spoken) => setDraft(withSpoken(typedRef.current, toRoman(spoken))),
     (heard) => {
       if (voiceOnRef.current && heard.trim()) ask(heard)
     },
   )
+
+  // Asks the server whether the assistant is available: on load, every few minutes while
+  // the tab is visible, and when the visitor comes back to the tab.
+  useEffect(() => {
+    let cancelled = false
+    const check = () =>
+      fetchStatus().then((status) => !cancelled && setPausedUntil(status.available ? 0 : status.until))
+    check()
+    const timer = setInterval(() => document.visibilityState === 'visible' && check(), STATUS_EVERY_MS)
+    const onVisible = () => document.visibilityState === 'visible' && check()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [])
+
+  // While paused, ask again just after it should be back, so the chat returns by itself.
+  useEffect(() => {
+    if (!pausedUntil) return
+    const timer = setTimeout(
+      () => fetchStatus().then((status) => setPausedUntil(status.available ? 0 : status.until)),
+      Math.min(Math.max(pausedUntil - Date.now() + 2000, 1000), 2 ** 31 - 1),
+    )
+    return () => clearTimeout(timer)
+  }, [pausedUntil])
 
   function updateBusy(value) {
     busyRef.current = value
@@ -61,7 +94,7 @@ export default function ChatProvider({ children }) {
   function listen() {
     typedRef.current = ''
     setDraft('')
-    speech.start()
+    speech.start(listenLang(tts.canSpeakHindi))
   }
 
   // Voice mode: once the answer is in and has been read out, it's the visitor's turn.
@@ -84,11 +117,14 @@ export default function ChatProvider({ children }) {
     })
     const request = [...history, { role: 'user', content }].map((m) => ({ role: m.role, content: m.content }))
 
+    // With a Hindi voice, Hindi answers come in Devanagari so that voice reads them well;
+    // the chat shows them in English letters (romanize), which most visitors read faster.
+    const hindi = voice && tts.canSpeakHindi
     const answerId = nextId()
     setMessages([
       ...messages,
       { id: nextId(), role: 'user', content, voice },
-      { id: answerId, role: 'assistant', content: '', pending: true },
+      { id: answerId, role: 'assistant', content: '', pending: true, romanize: hindi },
     ])
     setDraft('')
     updateBusy(true)
@@ -97,15 +133,21 @@ export default function ChatProvider({ children }) {
       setMessages((all) => all.map((m) => (m.id === answerId ? { ...m, ...change(m) } : m)))
 
     // Read each sentence out as soon as it is complete, unless voice mode was turned off.
+    // Once the answer turns to Hindi, the rest of it stays in the Hindi voice.
     let unspoken = ''
-    const say = (text) => voice && voiceOnRef.current && tts.speak(text)
+    let answerLang
+    const say = (text) => {
+      if (!voice || !voiceOnRef.current) return
+      if (DEVANAGARI.test(text)) answerLang = 'hi-IN'
+      tts.speak(text, answerLang)
+    }
 
     const controller = new AbortController()
     requestRef.current = controller
     let finished = false
     let limited = false
     try {
-      for await (const event of streamChat(request, controller.signal, { voice })) {
+      for await (const event of streamChat(request, controller.signal, { voice, hindi })) {
         if (event.type === 'text') {
           updateAnswer((m) => ({ content: m.content + event.text }))
           const [sentences, rest] = takeSentences(unspoken + event.text)
@@ -118,6 +160,10 @@ export default function ChatProvider({ children }) {
           if (event.limited) {
             limited = true
             setRemaining(0)
+          }
+          if (event.paused) {
+            limited = true // finish saying so, then stop listening
+            setPausedUntil(Date.parse(event.until) || Date.now() + 60_000)
           }
         }
         if (event.type === 'done') {
@@ -174,7 +220,7 @@ export default function ChatProvider({ children }) {
   function toggleDictation() {
     if (speech.listening) return speech.stop()
     typedRef.current = draft
-    speech.start()
+    speech.start(listenLang(tts.canSpeakHindi))
   }
 
   function startVoice() {
@@ -213,6 +259,8 @@ export default function ChatProvider({ children }) {
     setDraft,
     busy,
     remaining,
+    available: !pausedUntil,
+    backAt: pausedUntil,
     ask,
     stop,
     startOver,
