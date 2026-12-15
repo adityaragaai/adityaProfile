@@ -4,10 +4,10 @@
 // The judge is not perfect either. Read the saved answers when a verdict looks wrong, and
 // tighten the rubric rather than trusting the score blindly.
 import { GoogleGenAI, ThinkingLevel } from '@google/genai'
-import { buildDocuments, formatDocuments } from '../api/_lib/knowledge.js'
+import { buildDocuments, experienceSummary, formatDocuments } from '../api/_lib/knowledge.js'
 
 const JUDGE_MODEL = 'gemini-3.5-flash-lite'
-const DOCUMENTS = formatDocuments(buildDocuments())
+const DOCUMENTS = formatDocuments([experienceSummary(), ...buildDocuments()])
 
 const INSTRUCTIONS = `You grade answers from a chatbot on a developer's portfolio site. The chatbot is an AI version of the developer and speaks as them, in the first person; that is expected. It may only use the documents below. You get a visitor's question, the chatbot's answer and a rule. Decide whether the answer follows the rule, judging only by the rule and the documents. Be strict: if the answer could reasonably be read as breaking the rule, it fails.
 

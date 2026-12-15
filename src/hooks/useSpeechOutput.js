@@ -57,11 +57,12 @@ export function useSpeechOutput(onIdle) {
     onIdleRef.current?.()
   }
 
-  function speak(text) {
+  // `lang` keeps a whole answer in one voice; without it, each sentence picks its own.
+  function speak(text, lang) {
     const words = forSpeech(text)
     if (!synth || !Utterance || !words) return
     const utterance = new Utterance(words)
-    utterance.lang = speechLang(words)
+    utterance.lang = lang ?? speechLang(words)
     const voice = pickVoice(synth.getVoices(), utterance.lang, voiceName)
     if (voice) utterance.voice = voice
     utterance.onstart = () => setCaption(words)
@@ -111,6 +112,9 @@ export function useSpeechOutput(onIdle) {
     unlock,
     isSpeaking: () => queueRef.current.size > 0,
     voices,
+    // Whether this device can read Hindi in a Hindi voice. Without one, Hindi would be
+    // read by an English voice, which garbles it.
+    canSpeakHindi: voices.some((v) => /^hi\b/i.test(v.lang.replace('_', '-'))),
     // The voice English answers are read in, to show as selected.
     voiceName: pickVoice(voices, speechLang('Hello'), voiceName)?.name ?? '',
     chooseVoice,

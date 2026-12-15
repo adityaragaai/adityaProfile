@@ -31,6 +31,8 @@ function profileDocuments() {
         field('Backend and database skills', profile.skills.backend.join(', ')),
         field('Design and other skills', profile.skills.design.join(', ')),
         field('AI tools used daily', profile.skills.aiTools.join(', ')),
+        field('More skills on the resume', profile.moreSkills.join(', ')),
+        field('Achievements', profile.achievements.join('; ')),
         field('Other activities', honors.join('; ')),
       ),
     },
@@ -60,9 +62,11 @@ function jobDocuments() {
     source: { label: job.id === 'freelance' ? job.title : shortName(job.company), page: 'experience' },
     text: lines(
       field('Period', job.period),
+      field('Kind', job.kind),
       // Spelled out so a search for "where does Aditya work now?" finds current jobs.
       job.current ? 'Aditya currently works here (current job).' : 'A past role; Aditya no longer works here.',
       field('Details', job.desc),
+      field('Highlights', job.highlights?.join(' ')),
       field('Skills used', job.tags.join(', ')),
       job.report && field(job.report.title, `${profile.site}${job.report.href}`),
     ),
@@ -111,6 +115,85 @@ function educationDocuments() {
       text: certifications.map((cert) => `${cert.label} (${cert.issued})`).join('\n'),
     },
   ]
+}
+
+// How long each role lasted, worked out in code. A model asked "how many years of
+// experience?" doesn't know today's date and is poor at date maths, so it gets the
+// answer ready-made. Depends on today's date, so it is built for every question and
+// sent with all of them instead of being searched for.
+const MONTH_MS = 30.44 * 24 * 60 * 60 * 1000
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+// "2026-02" is February 2026; "2022" is a year whose month isn't known.
+const parseMonth = (value) => {
+  const [year, month] = value.split('-').map(Number)
+  return { year, month } // month is undefined for a bare year
+}
+const showMonth = ({ year, month }) => (month ? `${MONTH_NAMES[month - 1]} ${year}` : String(year))
+
+// Months from the start of the first month to the end of the last, or to today for a
+// role that is still going. Null when a bare year makes the length unknown.
+export function roleMonths(job, today) {
+  const start = parseMonth(job.start)
+  const end = job.end && parseMonth(job.end)
+  if (!start.month || (end && !end.month)) return null
+  const until = end ? Date.UTC(end.year, end.month, 1) : today.getTime()
+  return Math.max(0, (until - Date.UTC(start.year, start.month - 1, 1)) / MONTH_MS)
+}
+
+export function formatMonths(months) {
+  const whole = Math.max(1, Math.round(months))
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+  if (whole < 12) return plural(whole, 'month')
+  const years = Math.floor(whole / 12)
+  return [plural(years, 'year'), whole % 12 && plural(whole % 12, 'month')].filter(Boolean).join(' ')
+}
+
+const roleName = (job) => (job.kind === 'freelance' ? job.title : `${job.title} at ${shortName(job.company)}`)
+
+export function experienceSummary(today = new Date()) {
+  const date = today.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
+  const roles = jobs.map((job) => {
+    const months = roleMonths(job, today)
+    const from = showMonth(parseMonth(job.start))
+    const to = job.end ? showMonth(parseMonth(job.end)) : 'now'
+    const span = from === to ? from : `${from} to ${to}`
+    const length = months == null ? job.period.split(' · ')[1] : formatMonths(months) + (job.end ? '' : ' so far')
+    return `- ${roleName(job)}: ${span}${length ? `, ${length}` : ''} (${job.kind}${job.current ? ', current' : ''})`
+  })
+
+  const industryJobs = jobs.filter((job) => job.kind === 'job')
+  const industry = formatMonths(industryJobs.reduce((sum, job) => sum + roleMonths(job, today), 0))
+  const freelance = jobs.find((job) => job.kind === 'freelance')
+  const freelanceSpan = `${showMonth(parseMonth(freelance.start))} to ${showMonth(parseMonth(freelance.end))}`
+
+  // The year each skill was first used in paid work (jobs and freelance, not training).
+  const firstUsed = new Map()
+  for (const job of jobs.filter((j) => j.kind === 'job' || j.kind === 'freelance')) {
+    for (const tag of job.tags) {
+      const earlier = firstUsed.get(tag)
+      // "2022" < "2026-02" < "2026-10", so start strings compare in date order.
+      if (!earlier || job.start < earlier.start) firstUsed.set(tag, { start: job.start, where: job.kind === 'freelance' ? 'freelance work' : shortName(job.company) })
+    }
+  }
+  const skills = [...firstUsed.entries()]
+    .sort((a, b) => a[1].start.localeCompare(b[1].start))
+    .map(([tag, { start, where }]) => `${tag} since ${parseMonth(start).year} (${where})`)
+
+  return {
+    id: 'experience-summary',
+    title: 'Experience summary (worked out from the dates)',
+    text: lines(
+      `Today's date: ${date}.`,
+      'Roles, newest first, with how long each lasted:',
+      ...roles,
+      `Industry experience as a software engineer (${industryJobs.map((job) => shortName(job.company)).join(' and ')}): about ${industry} in total.`,
+      `Freelance web development: ${freelanceSpan}, alongside studies.`,
+      `So when asked how much experience Aditya has: about ${industry} of industry experience as a software engineer, plus freelance web development from ${freelanceSpan}.`,
+      'The training program and the learning internship were for learning; count them as experience only if asked about them.',
+      `Skills used in paid work, by the year first used: ${skills.join(', ')}.`,
+    ),
+  }
 }
 
 export function buildDocuments() {

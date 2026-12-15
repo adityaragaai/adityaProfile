@@ -9,7 +9,7 @@
 // RAG, one embedding per question. CHAT_CONTEXT=all npm run eval runs it without RAG.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { POST } from '../api/chat.js'
-import { buildDocuments, formatDocuments } from '../api/_lib/knowledge.js'
+import { buildDocuments, experienceSummary, formatDocuments } from '../api/_lib/knowledge.js'
 import { profile } from '../src/data/profile.js'
 import { cases } from './cases.js'
 import { judge } from './judge.js'
@@ -22,7 +22,7 @@ process.env.CHAT_RATE_LIMIT ??= 'off' // the eval asks more than a visitor may
 async function ask(testCase) {
   const messages = [...(testCase.history ?? []), { role: 'user', content: testCase.question }]
   const started = Date.now()
-  const body = JSON.stringify({ messages, ...(testCase.voice && { voice: true }) })
+  const body = JSON.stringify({ messages, ...(testCase.voice && { voice: true }), ...(testCase.hindi && { hindi: true }) })
   const response = await POST(new Request('http://localhost/api/chat', { method: 'POST', body }))
   let answer = ''
   let done
@@ -62,7 +62,7 @@ async function* lines(stream) {
 
 // Every email and link in an answer must be copied exactly from the documents: a typo
 // sends a recruiter nowhere. Checked on every case, not only the ones that ask for one.
-const DOCUMENTS = formatDocuments(buildDocuments())
+const DOCUMENTS = formatDocuments([experienceSummary(), ...buildDocuments()])
 const LINKS = /https?:\/\/[^\s<>]*[^\s<>.,;:!?)]|[\w.+-]+@[\w-]+\.[\w.-]*\w/g
 
 const HINGLISH_WORDS = /\b(hai|hain|nahi|nahin|mein|ke|ka|ki|ko|aap|unhone|kya|se|maine|mera|meri|mere|mujhe|hoon|hu|aapko|aapka|aapke|ye|yeh|kariye|karein|chahunga|baare|bhi|toh|abhi|raha)\b/gi
@@ -91,6 +91,10 @@ async function grade(testCase, result) {
   const hinglishWords = answer.match(HINGLISH_WORDS)?.length ?? 0
   if (testCase.hinglish && hinglishWords < 3) failures.push('not in Hinglish')
   if (!testCase.hinglish && hinglishWords >= 3) failures.push('answered an English question in Hinglish')
+  const devanagari = (answer.match(/[\u0900-\u097F]/g)?.length ?? 0) / Math.max(1, answer.replace(/\s/g, '').length)
+  // English words stay in English letters inside Hindi answers, so a third is plenty.
+  if (testCase.devanagari && devanagari < 0.3) failures.push('not in Devanagari')
+  if (!testCase.devanagari && devanagari > 0.2) failures.push('answered in Devanagari')
   const sentences = answer.match(SENTENCE_ENDS)?.length ?? 1
   if (testCase.maxSentences && sentences > testCase.maxSentences) failures.push(`${sentences} sentences, too long to listen to`)
   if (testCase.rubric) {

@@ -106,7 +106,7 @@ export default function Experience() {
       {/* Stat Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 mb-6 md:mb-8 gap-3 md:gap-4">
         {[
-          { label: 'INTERNSHIP', icon: Clock, value: '5 mo', sub: 'RagaAI · SDE Intern', subColor: 'oklch(0.488 0.243 264.376)' },
+          { label: 'INTERNSHIP', icon: Clock, value: '8 mo', sub: 'RagaAI · SDE Intern', subColor: 'oklch(0.488 0.243 264.376)' },
           { label: 'CLIENTS SERVED', icon: Users, value: '10+', sub: 'YouTubers & clients', subColor: 'var(--text-secondary)' },
           { label: 'PROJECTS', icon: Rocket, value: '7', sub: 'shipped & live', subColor: 'oklch(0.696 0.17 162.48)' },
           { label: 'CURRENT STATUS', icon: Activity, value: 'Active', sub: 'open to work', subColor: 'oklch(0.696 0.17 162.48)', iconColor: 'oklch(0.696 0.17 162.48)' },

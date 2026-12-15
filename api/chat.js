@@ -1,7 +1,8 @@
 // POST /api/chat: answers a visitor's question about Aditya with Gemini.
 //
-// The browser sends {"messages":[{"role":"user","content":"..."}, ...], "voice":true},
-// where voice (optional) asks for a short answer that is read aloud.
+// The browser sends {"messages":[{"role":"user","content":"..."}, ...], "voice":true, "hindi":true},
+// where voice (optional) asks for a short answer that is read aloud, and hindi (optional,
+// with voice) says the device has a Hindi voice, so Hindi speakers get Devanagari.
 //
 // Runs on the server because the API key must never reach the browser. The reply is
 // streamed as newline-delimited JSON, one event per line:
@@ -11,11 +12,15 @@
 //                                                  sources to show, sources what it was given
 //   {"type":"error","message":"..."}               something failed; safe to show
 // A visitor over their question limit gets status 429 and an error with "limited":true.
+// While the Gemini quota is used up, every question gets status 503 and an error with
+// "paused":true and "until" (when it should be back); see _lib/quota.js.
 // "remaining" in done says how many more questions they may ask for now.
 import { ApiError, GoogleGenAI, ThinkingLevel } from '@google/genai'
-import { buildDocuments, citedSources, formatDocuments } from './_lib/knowledge.js'
-import { INSTRUCTIONS, VOICE_INSTRUCTIONS } from './_lib/prompt.js'
+import { buildDocuments, citedSources, experienceSummary, formatDocuments } from './_lib/knowledge.js'
+import { HINDI_VOICE_INSTRUCTIONS, INSTRUCTIONS, VOICE_INSTRUCTIONS } from './_lib/prompt.js'
 import { checkRateLimit } from './_lib/rateLimit.js'
+import { isQuotaError, pause, pausedUntil, quotaReturnsAt } from './_lib/quota.js'
+import { profile } from '../src/data/profile.js'
 import { retrieve } from './_lib/retrieval.js'
 import { linkFixer } from './_lib/links.js'
 
@@ -33,6 +38,18 @@ const fixLinks = linkFixer(formatDocuments(DOCUMENTS))
 const CONTEXT = process.env.CHAT_CONTEXT === 'all' ? 'all' : 'rag'
 
 const jsonError = (status, message) => Response.json({ type: 'error', message }, { status })
+
+const PAUSED = `I've used up my free AI quota for now, so I'm taking a short break and will be back by myself. Meanwhile, email me at ${profile.email}.`
+const pausedError = (until) =>
+  Response.json({ type: 'error', message: PAUSED, paused: true, until: new Date(until).toISOString() }, { status: 503 })
+
+// Every model said its quota is used up. Carries when the first of them should be back.
+class QuotaUsedUp extends Error {
+  constructor(until) {
+    super('Gemini quota used up')
+    this.until = until
+  }
+}
 
 // The browser sends the whole conversation, because the API remembers nothing between
 // calls. Returns a clean message list, or null when the request isn't a valid one.
@@ -76,15 +93,24 @@ async function chooseDocuments(ai, messages, abortSignal) {
   }
 }
 
-async function startAnswer(ai, messages, documents, voice, abortSignal) {
+// Starts the answer with the first model that responds. The first chunk is awaited here,
+// because an overloaded or out-of-quota model sometimes fails only once it starts
+// streaming, and then the next model can still take over.
+async function startAnswer(ai, messages, documents, { voice, hindi }, abortSignal) {
+  const quotaBack = [] // when each out-of-quota model gets its quota back
   for (const model of MODELS) {
     try {
-      return await ai.models.generateContentStream({
+      const stream = await ai.models.generateContentStream({
         model,
         contents: messages.map(toGemini),
         config: {
           // Voice rules go last, after the documents, where the model weighs them most.
-          systemInstruction: [INSTRUCTIONS, formatDocuments(documents), ...(voice ? [VOICE_INSTRUCTIONS] : [])].join('\n\n'),
+          systemInstruction: [
+            INSTRUCTIONS,
+            formatDocuments(documents),
+            ...(voice ? [VOICE_INSTRUCTIONS] : []),
+            ...(hindi ? [HINDI_VOICE_INSTRUCTIONS] : []),
+          ].join('\n\n'),
           maxOutputTokens: MAX_OUTPUT_TOKENS,
           // MINIMAL answers about twice as fast. It sometimes misspells the email, which
           // fixLinks corrects, but its answers are a little less careful (see evals/), so
@@ -93,7 +119,16 @@ async function startAnswer(ai, messages, documents, voice, abortSignal) {
           abortSignal,
         },
       })
+      const chunks = stream[Symbol.asyncIterator]()
+      const first = await chunks.next()
+      return (async function* () {
+        if (first.done) return
+        yield first.value
+        for (let next = await chunks.next(); !next.done; next = await chunks.next()) yield next.value
+      })()
     } catch (error) {
+      if (isQuotaError(error)) quotaBack.push(quotaReturnsAt(error))
+      if (quotaBack.length === MODELS.length) throw new QuotaUsedUp(Math.min(...quotaBack))
       const busy = error instanceof ApiError && (error.status === 429 || error.status >= 500)
       if (!busy || model === MODELS.at(-1)) throw error
       console.warn(`chat: ${model} is busy (${error.status}), trying the next model`)
@@ -105,6 +140,7 @@ export async function POST(request) {
   const body = await request.json().catch(() => null)
   const messages = readMessages(body)
   const voice = body?.voice === true // answer for reading aloud: shorter, no lists or URLs
+  const hindi = voice && body?.hindi === true
   if (!messages) return jsonError(400, `Please send a question of up to ${MAX_QUESTION_CHARS} characters.`)
 
   const apiKey = process.env.GEMINI_API_KEY
@@ -112,6 +148,10 @@ export async function POST(request) {
     console.error('chat: GEMINI_API_KEY is not set')
     return jsonError(500, friendlyError())
   }
+
+  // While the quota is used up, don't spend a request finding that out again.
+  const paused = await pausedUntil()
+  if (paused) return pausedError(paused)
 
   const limit = await checkRateLimit(request)
   if (!limit.allowed) return Response.json({ type: 'error', message: limit.message, limited: true }, { status: 429 })
@@ -123,8 +163,12 @@ export async function POST(request) {
       const send = (event) => controller.enqueue(encoder.encode(JSON.stringify(event) + '\n'))
       try {
         const ai = new GoogleGenAI({ apiKey })
-        const { documents, search } = await chooseDocuments(ai, messages, upstream.signal)
-        const stream = await startAnswer(ai, messages, documents, voice, upstream.signal)
+        const found = await chooseDocuments(ai, messages, upstream.signal)
+        // Today's date and how long each role lasted go with every question: a question
+        // about total experience needs every job, which search alone may not find.
+        const documents = [experienceSummary(), ...found.documents]
+        const { search } = found
+        const stream = await startAnswer(ai, messages, documents, { voice, hindi }, upstream.signal)
 
         let finishReason
         let usage = {}
@@ -169,6 +213,11 @@ export async function POST(request) {
         controller.close()
       } catch (error) {
         if (upstream.signal.aborted) return // the visitor left; nobody to tell
+        if (error instanceof QuotaUsedUp) {
+          await pause(error.until)
+          send({ type: 'error', message: PAUSED, paused: true, until: new Date(error.until).toISOString() })
+          return controller.close()
+        }
         console.error('chat: failed', error)
         send({ type: 'error', message: friendlyError(error) })
         controller.close()

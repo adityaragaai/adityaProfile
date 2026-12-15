@@ -1,7 +1,7 @@
 // MongoDB Atlas as the vector database. Each portfolio document is stored with its
 // embedding, and Atlas Vector Search finds the ones nearest a question's embedding.
 //
-// Also keeps the question counts for rate limiting.
+// Also keeps the question counts for rate limiting, and whether the Gemini quota is used up.
 //
 // Used only when MONGODB_URI is set. Without it, or when Atlas fails, retrieval.js
 // compares vectors itself from embeddings.json, which gives the same ranking for a set
@@ -31,6 +31,17 @@ export function rateLimitCollection() {
   const collection = database().collection('rate_limits')
   countsIndexed ??= collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }).catch(() => {
     countsIndexed = undefined // try again on the next question
+  })
+  return collection
+}
+
+// Whether the Gemini quota is used up and until when (see quota.js). Each record is
+// deleted a day after its pause ends.
+let statusIndexed
+export function statusCollection() {
+  const collection = database().collection('service_status')
+  statusIndexed ??= collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }).catch(() => {
+    statusIndexed = undefined
   })
   return collection
 }

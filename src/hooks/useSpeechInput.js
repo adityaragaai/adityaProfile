@@ -19,7 +19,7 @@ const FALLBACK_ERROR = 'Voice input stopped. Try again, or type your question.'
  * Speech to text with the browser's own speech recognition: no key, no server of ours.
  * In Chrome the audio is sent to Google to be transcribed.
  *
- * Listens for one question and stops by itself after a pause. `onTranscript` gets
+ * Listens for one question, in `lang` (such as "hi-IN"), and stops by itself after a pause. `onTranscript` gets
  * everything heard so far each time the transcript grows, so it can be shown live.
  * `onFinish` gets the whole transcript once listening ends by itself or through stop()
  * (empty if nothing was heard), but not after cancel().
@@ -38,10 +38,10 @@ export function useSpeechInput(onTranscript, onFinish) {
 
   useEffect(() => () => recognitionRef.current?.abort(), [])
 
-  function start() {
+  function start(lang) {
     if (!SpeechRecognition || recognitionRef.current) return
     const recognition = new SpeechRecognition()
-    recognition.lang = navigator.language || 'en-US'
+    recognition.lang = lang || navigator.language || 'en-US'
     recognition.interimResults = true
     recognition.continuous = false
     let transcript = ''
