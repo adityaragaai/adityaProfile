@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Sidebar from './components/Sidebar'
 import Header from './components/Header'
+import ChatWidget from './components/ChatWidget'
 import Dashboard from './pages/Dashboard'
 import Projects from './pages/Projects'
 import Experience from './pages/Experience'
@@ -70,6 +71,7 @@ export default function App() {
           <PageComponent onNavigate={navigate} />
         </main>
       </div>
+      <ChatWidget />
     </div>
   )
 }

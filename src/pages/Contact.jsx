@@ -15,6 +15,7 @@ import {
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import linkedinBg from '../assets/linkedin-bg.png'
 import youtubeBg from '../assets/youtube-bg.png'
+import { availability, profile } from '../data/profile'
 
 function GithubIcon({ className }) {
   return (
@@ -41,24 +42,17 @@ function YoutubeIcon({ className }) {
 }
 
 const socials = [
-  { label: 'GitHub',   handle: '@Adityaguptawebdev',           href: 'https://github.com/Adityaguptawebdev',      Icon: GithubIcon,   color: 'var(--invert-bg)',          bg: 'var(--invert-bg)' },
-  { label: 'LinkedIn', handle: '@adityagupta-swe',              href: 'https://www.linkedin.com/in/adityagupta-swe/',   Icon: LinkedinIcon, color: 'white',                      bg: 'oklch(0.488 0.243 264.376)', bgImage: linkedinBg },
-  { label: 'YouTube',  handle: '@AlgoStrive',                  href: 'https://youtu.be/E3hUmiRxPxg?si=9Dv9-4nkeKjc9W4s',       Icon: YoutubeIcon,  color: 'white',                      bg: 'oklch(0.627 0.265 25)', bgImage: youtubeBg },
-  { label: 'Email',    handle: 'aditya.gupta.sde26@gmail.com', href: 'mailto:aditya.gupta.sde26@gmail.com',       Icon: Mail,         color: 'oklch(0.696 0.17 162.48)',   bg: 'oklch(0.696 0.17 162.48)' },
+  { label: 'GitHub',   handle: '@Adityaguptawebdev',           href: profile.github,      Icon: GithubIcon,   color: 'var(--invert-bg)',          bg: 'var(--invert-bg)' },
+  { label: 'LinkedIn', handle: '@adityagupta-swe',              href: profile.linkedin,   Icon: LinkedinIcon, color: 'white',                      bg: 'oklch(0.488 0.243 264.376)', bgImage: linkedinBg },
+  { label: 'YouTube',  handle: '@AlgoStrive',                  href: profile.youtube,       Icon: YoutubeIcon,  color: 'white',                      bg: 'oklch(0.627 0.265 25)', bgImage: youtubeBg },
+  { label: 'Email',    handle: profile.email, href: `mailto:${profile.email}`,       Icon: Mail,         color: 'oklch(0.696 0.17 162.48)',   bg: 'oklch(0.696 0.17 162.48)' },
 ]
 
 const contactInfo = [
-  { icon: Mail,     label: 'Email',        value: 'aditya.gupta.sde26@gmail.com', href: 'mailto:aditya.gupta.sde26@gmail.com', color: 'oklch(0.696 0.17 162.48)' },
-  { icon: MapPin,   label: 'Location',     value: 'India · Open to Remote',       color: 'oklch(0.488 0.243 264.376)' },
-  { icon: Clock,    label: 'Response',     value: 'Usually within 24 hrs',        color: 'oklch(0.769 0.188 70.08)' },
-  { icon: Calendar, label: 'Availability', value: 'Immediately',                  color: 'oklch(0.696 0.17 162.48)' },
-]
-
-const availability = [
-  { label: 'Full-Time Roles',  status: 'Available', color: 'oklch(0.696 0.17 162.48)' },
-  { label: 'Internships',      status: 'Available', color: 'oklch(0.696 0.17 162.48)' },
-  { label: 'Freelance',        status: 'Available', color: 'oklch(0.696 0.17 162.48)' },
-  { label: 'Collaborations',   status: 'Open',      color: 'oklch(0.769 0.188 70.08)' },
+  { icon: Mail,     label: 'Email',        value: profile.email, href: `mailto:${profile.email}`, color: 'oklch(0.696 0.17 162.48)' },
+  { icon: MapPin,   label: 'Location',     value: profile.location,       color: 'oklch(0.488 0.243 264.376)' },
+  { icon: Clock,    label: 'Response',     value: profile.responseTime,        color: 'oklch(0.769 0.188 70.08)' },
+  { icon: Calendar, label: 'Availability', value: profile.availableFrom,                  color: 'oklch(0.696 0.17 162.48)' },
 ]
 
 export default function Contact() {
@@ -73,7 +67,7 @@ export default function Contact() {
     e.preventDefault()
     const { name, email, subject, message } = form
     const body = `Hi Aditya,%0A%0A${encodeURIComponent(message)}%0A%0AFrom: ${encodeURIComponent(name)} (${encodeURIComponent(email)})`
-    window.location.href = `mailto:aditya.gupta.sde26@gmail.com?subject=${encodeURIComponent(subject)}&body=${body}`
+    window.location.href = `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${body}`
     setSent(true)
     setTimeout(() => setSent(false), 4000)
   }
