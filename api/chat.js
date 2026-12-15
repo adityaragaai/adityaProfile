@@ -1,5 +1,8 @@
 // POST /api/chat: answers a visitor's question about Aditya with Gemini.
 //
+// The browser sends {"messages":[{"role":"user","content":"..."}, ...], "voice":true},
+// where voice (optional) asks for a short answer that is read aloud.
+//
 // Runs on the server because the API key must never reach the browser. The reply is
 // streamed as newline-delimited JSON, one event per line:
 //   {"type":"text","text":"..."}                   a piece of the answer
@@ -7,9 +10,12 @@
 //                                                  the answer is complete; links are its
 //                                                  sources to show, sources what it was given
 //   {"type":"error","message":"..."}               something failed; safe to show
+// A visitor over their question limit gets status 429 and an error with "limited":true.
+// "remaining" in done says how many more questions they may ask for now.
 import { ApiError, GoogleGenAI, ThinkingLevel } from '@google/genai'
 import { buildDocuments, citedSources, formatDocuments } from './_lib/knowledge.js'
-import { INSTRUCTIONS } from './_lib/prompt.js'
+import { INSTRUCTIONS, VOICE_INSTRUCTIONS } from './_lib/prompt.js'
+import { checkRateLimit } from './_lib/rateLimit.js'
 import { retrieve } from './_lib/retrieval.js'
 import { linkFixer } from './_lib/links.js'
 
@@ -48,9 +54,9 @@ function readMessages(body) {
 
 function friendlyError(error) {
   if (error instanceof ApiError && error.status === 429) {
-    return 'Too many questions right now. Please try again in a minute.'
+    return "I'm getting too many questions right now. Please try again in a minute."
   }
-  return 'The assistant is unavailable right now. Please try again later.'
+  return "I'm not available right now. Please try again later."
 }
 
 // Gemini calls the assistant "model" and wraps text in parts.
@@ -70,17 +76,20 @@ async function chooseDocuments(ai, messages, abortSignal) {
   }
 }
 
-async function startAnswer(ai, messages, documents, abortSignal) {
+async function startAnswer(ai, messages, documents, voice, abortSignal) {
   for (const model of MODELS) {
     try {
       return await ai.models.generateContentStream({
         model,
         contents: messages.map(toGemini),
         config: {
-          systemInstruction: `${INSTRUCTIONS}\n\n${formatDocuments(documents)}`,
+          // Voice rules go last, after the documents, where the model weighs them most.
+          systemInstruction: [INSTRUCTIONS, formatDocuments(documents), ...(voice ? [VOICE_INSTRUCTIONS] : [])].join('\n\n'),
           maxOutputTokens: MAX_OUTPUT_TOKENS,
-          // MINIMAL answers twice as fast but sometimes misspells the email (see evals/).
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          // MINIMAL answers about twice as fast. It sometimes misspells the email, which
+          // fixLinks corrects, but its answers are a little less careful (see evals/), so
+          // it is kept for voice, where waiting is felt most.
+          thinkingConfig: { thinkingLevel: voice ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW },
           abortSignal,
         },
       })
@@ -93,7 +102,9 @@ async function startAnswer(ai, messages, documents, abortSignal) {
 }
 
 export async function POST(request) {
-  const messages = readMessages(await request.json().catch(() => null))
+  const body = await request.json().catch(() => null)
+  const messages = readMessages(body)
+  const voice = body?.voice === true // answer for reading aloud: shorter, no lists or URLs
   if (!messages) return jsonError(400, `Please send a question of up to ${MAX_QUESTION_CHARS} characters.`)
 
   const apiKey = process.env.GEMINI_API_KEY
@@ -101,6 +112,9 @@ export async function POST(request) {
     console.error('chat: GEMINI_API_KEY is not set')
     return jsonError(500, friendlyError())
   }
+
+  const limit = await checkRateLimit(request)
+  if (!limit.allowed) return Response.json({ type: 'error', message: limit.message, limited: true }, { status: 429 })
 
   const upstream = new AbortController()
   const encoder = new TextEncoder()
@@ -110,7 +124,7 @@ export async function POST(request) {
       try {
         const ai = new GoogleGenAI({ apiKey })
         const { documents, search } = await chooseDocuments(ai, messages, upstream.signal)
-        const stream = await startAnswer(ai, messages, documents, upstream.signal)
+        const stream = await startAnswer(ai, messages, documents, voice, upstream.signal)
 
         let finishReason
         let usage = {}
@@ -149,6 +163,7 @@ export async function POST(request) {
             output: (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0), // thinking is billed as output
           },
           sources: documents.map((doc) => ({ id: doc.id })),
+          ...(Number.isFinite(limit.remaining) && { remaining: limit.remaining }),
           search,
         })
         controller.close()

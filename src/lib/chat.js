@@ -1,15 +1,22 @@
+export const MAX_QUESTION_CHARS = 500 // same limit as api/chat.js
+
 // Sends the conversation to /api/chat and yields its events as they arrive:
 // { type: 'text' | 'done' | 'error', ... }. See api/chat.js for the format.
-export async function* streamChat(messages, signal) {
+// With voice, the answer comes short and without links, for reading aloud.
+export async function* streamChat(messages, signal, { voice = false } = {}) {
   const response = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify({ messages, ...(voice && { voice: true }) }),
     signal,
   })
   if (!response.ok) {
     const error = await response.json().catch(() => null)
-    yield { type: 'error', message: error?.message ?? 'The assistant is unavailable right now. Please try again later.' }
+    yield {
+      type: 'error',
+      message: error?.message ?? "I'm not available right now. Please try again later.",
+      limited: Boolean(error?.limited),
+    }
     return
   }
 

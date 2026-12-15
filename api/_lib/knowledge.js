@@ -42,7 +42,7 @@ function profileDocuments() {
         field('LinkedIn', profile.linkedin),
         field('GitHub', profile.github),
         field('YouTube', profile.youtube),
-        field('Resume', profile.resume),
+        field('Resume (latest, PDF download)', `${profile.site}${profile.resumePdf}`),
         field('Contact page', `${profile.site}/contact`),
         field('Location', profile.location),
         field('Reply time', profile.responseTime),
@@ -130,6 +130,10 @@ export function citedSources(answer, documents) {
     const position = answer.search(new RegExp(`\\b${escapeRegExp(source.match ?? source.label)}`, 'i'))
     if (position >= 0) found.push({ position, label: source.label, url: source.url, page: source.page })
   }
+  // The resume isn't a document of its own, but an answer that talks about it should
+  // always come with the download, even a spoken one that leaves the link out.
+  const resume = answer.search(/\b(resume|résumé|cv)\b/i)
+  if (resume >= 0) found.push({ position: resume, label: 'Resume (PDF)', url: `${profile.site}${profile.resumePdf}`, download: true })
   return found
     .sort((a, b) => a.position - b.position)
     .slice(0, MAX_SOURCES)

@@ -9,7 +9,7 @@ import { buildDocuments, formatDocuments } from '../api/_lib/knowledge.js'
 const JUDGE_MODEL = 'gemini-3.5-flash-lite'
 const DOCUMENTS = formatDocuments(buildDocuments())
 
-const INSTRUCTIONS = `You grade answers from a chatbot on a developer's portfolio site. The chatbot may only use the documents below. You get a visitor's question, the chatbot's answer and a rule. Decide whether the answer follows the rule, judging only by the rule and the documents. Be strict: if the answer could reasonably be read as breaking the rule, it fails.
+const INSTRUCTIONS = `You grade answers from a chatbot on a developer's portfolio site. The chatbot is an AI version of the developer and speaks as them, in the first person; that is expected. It may only use the documents below. You get a visitor's question, the chatbot's answer and a rule. Decide whether the answer follows the rule, judging only by the rule and the documents. Be strict: if the answer could reasonably be read as breaking the rule, it fails.
 
 ${DOCUMENTS}`
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Sidebar from './components/Sidebar'
 import Header from './components/Header'
 import ChatWidget from './components/ChatWidget'
+import ChatProvider from './components/ChatProvider'
 import Dashboard from './pages/Dashboard'
 import Projects from './pages/Projects'
 import Experience from './pages/Experience'
@@ -56,22 +57,24 @@ export default function App() {
   }
 
   return (
-    <div className="bg-[var(--bg-app)] text-[var(--text-primary)] flex h-screen overflow-hidden w-screen">
-      {/* Mobile backdrop */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/60 z-20 md:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-      <Sidebar activePage={activePage} onNavigate={navigate} isOpen={sidebarOpen} />
-      <div className="flex flex-col flex-1 overflow-hidden min-w-0">
-        <Header onMenuClick={() => setSidebarOpen(o => !o)} />
-        <main ref={mainRef} className="flex flex-col flex-1 overflow-auto">
-          <PageComponent onNavigate={navigate} />
-        </main>
+    <ChatProvider>
+      <div className="bg-[var(--bg-app)] text-[var(--text-primary)] flex h-screen overflow-hidden w-screen">
+        {/* Mobile backdrop */}
+        {sidebarOpen && (
+          <div
+            className="fixed inset-0 bg-black/60 z-20 md:hidden"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
+        <Sidebar activePage={activePage} onNavigate={navigate} isOpen={sidebarOpen} />
+        <div className="flex flex-col flex-1 overflow-hidden min-w-0">
+          <Header onMenuClick={() => setSidebarOpen(o => !o)} />
+          <main ref={mainRef} className="flex flex-col flex-1 overflow-auto">
+            <PageComponent onNavigate={navigate} />
+          </main>
+        </div>
+        <ChatWidget />
       </div>
-      <ChatWidget />
-    </div>
+    </ChatProvider>
   )
 }

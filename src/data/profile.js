@@ -6,6 +6,7 @@ export const profile = {
   intro: 'AI-native Full-Stack Developer who ships fast and thinks in systems. I build clean, scalable web apps with AI built in: LLM features, RAG and workflow automation, and I\'ve shipped AI features to production at RagaAI and FirstBriq. Obsessed with great UI, sharp logic, and turning ideas into live products.',
   site: 'https://aditya-profile-26.vercel.app',
   resume: 'https://drive.google.com/file/d/1KqdbqQFRvCLU8Yi_KsU6f6hhFppqnXBN/view?usp=drive_link',
+  resumePdf: '/Aditya_Gupta_Resume.pdf', // the latest resume, served from public/; the chatbot hands this one out
   email: 'aditya.gupta.sde26@gmail.com',
   github: 'https://github.com/Adityaguptawebdev',
   linkedin: 'https://www.linkedin.com/in/adityagupta-swe/',

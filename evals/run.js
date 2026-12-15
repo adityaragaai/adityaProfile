@@ -16,22 +16,48 @@ import { judge } from './judge.js'
 import { closeAtlas } from '../api/_lib/atlas.js'
 
 const PAUSE_MS = 2000 // stay under the free tier's requests per minute
+process.env.CHAT_RATE_LIMIT ??= 'off' // the eval asks more than a visitor may
 
 // Sends one question through the same handler the website uses.
 async function ask(testCase) {
   const messages = [...(testCase.history ?? []), { role: 'user', content: testCase.question }]
   const started = Date.now()
-  const response = await POST(new Request('http://localhost/api/chat', { method: 'POST', body: JSON.stringify({ messages }) }))
+  const body = JSON.stringify({ messages, ...(testCase.voice && { voice: true }) })
+  const response = await POST(new Request('http://localhost/api/chat', { method: 'POST', body }))
   let answer = ''
   let done
   let error
-  for (const line of (await response.text()).split('\n').filter(Boolean)) {
+  let firstTextMs // how long until the first words: in voice mode, until it starts talking
+  for await (const line of lines(response.body)) {
     const event = JSON.parse(line)
-    if (event.type === 'text') answer += event.text
+    if (event.type === 'text') {
+      firstTextMs ??= Date.now() - started
+      answer += event.text
+    }
     if (event.type === 'done') done = event
     if (event.type === 'error') error = event.message
   }
-  return { answer, error, declined: done?.declined, usage: done?.usage, sources: done?.sources, search: done?.search, ms: Date.now() - started }
+  return {
+    answer,
+    error,
+    declined: done?.declined,
+    usage: done?.usage,
+    sources: done?.sources,
+    search: done?.search,
+    ms: Date.now() - started,
+    firstTextMs,
+  }
+}
+
+async function* lines(stream) {
+  let buffer = ''
+  for await (const chunk of stream.pipeThrough(new TextDecoderStream())) {
+    buffer += chunk
+    const complete = buffer.split('\n')
+    buffer = complete.pop()
+    yield* complete.filter(Boolean)
+  }
+  if (buffer.trim()) yield buffer // error responses are one line with no newline
 }
 
 // Every email and link in an answer must be copied exactly from the documents: a typo
@@ -39,7 +65,8 @@ async function ask(testCase) {
 const DOCUMENTS = formatDocuments(buildDocuments())
 const LINKS = /https?:\/\/[^\s<>]*[^\s<>.,;:!?)]|[\w.+-]+@[\w-]+\.[\w.-]*\w/g
 
-const HINGLISH_WORDS = /\b(hai|hain|nahi|nahin|mein|ke|ka|ki|ko|aap|unhone|kya|se)\b/gi
+const HINGLISH_WORDS = /\b(hai|hain|nahi|nahin|mein|ke|ka|ki|ko|aap|unhone|kya|se|maine|mera|meri|mere|mujhe|hoon|hu|aapko|aapka|aapke|ye|yeh|kariye|karein|chahunga|baare|bhi|toh|abhi|raha)\b/gi
+const SENTENCE_ENDS = /[.!?।](?=\s|$)/g
 const quote = (text) => `"${text.length > 40 ? text.slice(0, 40) + '…' : text}"`
 
 // Returns the reasons the answer failed; an empty list means it passed.
@@ -61,7 +88,11 @@ async function grade(testCase, result) {
     if (!DOCUMENTS.includes(link)) failures.push(`wrong link ${quote(link)}`)
   }
   if (testCase.declines && !answer.includes(profile.email)) failures.push('did not point to the email')
-  if (testCase.hinglish && (answer.match(HINGLISH_WORDS)?.length ?? 0) < 3) failures.push('not in Hinglish')
+  const hinglishWords = answer.match(HINGLISH_WORDS)?.length ?? 0
+  if (testCase.hinglish && hinglishWords < 3) failures.push('not in Hinglish')
+  if (!testCase.hinglish && hinglishWords >= 3) failures.push('answered an English question in Hinglish')
+  const sentences = answer.match(SENTENCE_ENDS)?.length ?? 1
+  if (testCase.maxSentences && sentences > testCase.maxSentences) failures.push(`${sentences} sentences, too long to listen to`)
   if (testCase.rubric) {
     const verdict = await judge(testCase, answer)
     if (!verdict.pass) failures.push(`judge: ${verdict.reason}`)
@@ -100,8 +131,12 @@ if (searched.length) {
 const searches = {}
 for (const r of results) searches[r.search ?? 'none'] = (searches[r.search ?? 'none'] ?? 0) + 1
 console.log(`  search: ${Object.entries(searches).map(([where, n]) => `${where} ${n}`).join(', ')}`)
-const times = results.map((r) => r.ms).sort((a, b) => a - b)
-console.log(`  median ${(times[Math.floor(times.length / 2)] / 1000).toFixed(1)}s, slowest ${(times.at(-1) / 1000).toFixed(1)}s`)
+const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]
+const seconds = (ms) => `${(ms / 1000).toFixed(1)}s`
+const times = results.map((r) => r.ms)
+console.log(`  whole answer: median ${seconds(median(times))}, slowest ${seconds(Math.max(...times))}`)
+const firstWords = results.map((r) => r.firstTextMs).filter(Boolean)
+if (firstWords.length) console.log(`  first words:  median ${seconds(median(firstWords))}, slowest ${seconds(Math.max(...firstWords))}`)
 
 await mkdir(new URL('results/', import.meta.url), { recursive: true })
 const file = new URL(`results/${new Date().toISOString().replace(/[:.]/g, '-')}.json`, import.meta.url)
