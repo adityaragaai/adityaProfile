@@ -58,7 +58,8 @@ async function startAnswer(ai, messages, abortSignal) {
         config: {
           systemInstruction: SYSTEM_INSTRUCTION,
           maxOutputTokens: MAX_OUTPUT_TOKENS,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL }, // short factual answers: favour speed
+          // MINIMAL answers twice as fast but sometimes misspells the email (see evals/).
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           abortSignal,
         },
       })
