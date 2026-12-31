@@ -14,3 +14,6 @@ const LOGOS = {
 }
 
 export const jobs = jobData.map((job) => (LOGOS[job.id] ? { ...job, logo: LOGOS[job.id], logoBg: 'bg-white' } : job))
+
+// The engineering jobs, for the desk intro.
+export const WORK = jobs.filter((job) => job.kind === 'job')
