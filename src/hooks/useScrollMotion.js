@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { SplitText } from 'gsap/SplitText'
@@ -29,11 +29,22 @@ function topLevelPanels(scroller) {
  * - [data-reveal-text] text rises line by line behind a mask
  * Nothing runs when the visitor prefers reduced motion. Re-runs per page because
  * each page mounts its own DOM (and sometimes its own scroll container).
+ *
+ * Pass enabled = false while the desk intro shows the page. What was already on
+ * screen when it ends stays put instead of disappearing to animate in again.
  */
-export function useScrollMotion(mainRef, pageKey) {
+export function useScrollMotion(mainRef, pageKey, enabled = true) {
+  const alreadySeen = useRef(null) // page that was on show while disabled
+
   useEffect(() => {
     const main = mainRef.current
     if (!main) return
+    if (!enabled) {
+      alreadySeen.current = pageKey
+      return
+    }
+    const isSeen = (el) =>
+      alreadySeen.current === pageKey && el.getBoundingClientRect().top < window.innerHeight
 
     let lenis
     let resizeObserver
@@ -59,7 +70,7 @@ export function useScrollMotion(mainRef, pageKey) {
         })
         ;[...scroller.children].forEach((child) => resizeObserver.observe(child))
 
-        const panels = topLevelPanels(scroller)
+        const panels = topLevelPanels(scroller).filter((el) => !isSeen(el))
         gsap.set(panels, { opacity: 0, y: 40 })
         ScrollTrigger.batch(panels, {
           scroller,
@@ -90,6 +101,7 @@ export function useScrollMotion(mainRef, pageKey) {
         })
 
         gsap.utils.toArray('[data-reveal-text]', scroller).forEach((el) => {
+          if (isSeen(el)) return
           SplitText.create(el, {
             type: 'lines',
             mask: 'lines',
@@ -110,11 +122,12 @@ export function useScrollMotion(mainRef, pageKey) {
     })
 
     return () => {
+      alreadySeen.current = null
       cancelAnimationFrame(rafId)
       resizeObserver?.disconnect()
       if (tick) gsap.ticker.remove(tick)
       lenis?.destroy()
       mm.revert() // reverts tweens, ScrollTriggers and SplitText, restoring the DOM
     }
-  }, [mainRef, pageKey])
+  }, [mainRef, pageKey, enabled])
 }

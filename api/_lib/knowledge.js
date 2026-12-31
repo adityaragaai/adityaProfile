@@ -29,6 +29,7 @@ function profileDocuments() {
         field('AI skills', profile.skills.ai.join(', ')),
         field('Frontend skills', profile.skills.frontend.join(', ')),
         field('Backend and database skills', profile.skills.backend.join(', ')),
+        field('DevOps and system design skills', profile.skills.devops.join(', ')),
         field('Design and other skills', profile.skills.design.join(', ')),
         field('AI tools used daily', profile.skills.aiTools.join(', ')),
         field('More skills on the resume', profile.moreSkills.join(', ')),

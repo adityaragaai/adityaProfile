@@ -293,6 +293,14 @@ export default function Dashboard({ onNavigate }) {
                   </span>
                 ))}
               </div>
+              <span className="text-[var(--text-secondary)] text-xs leading-4 mt-1">DevOps & Architecture</span>
+              <div className="flex flex-wrap gap-1.5">
+                {profile.skills.devops.map((t) => (
+                  <span key={t} className="bg-[oklch(0.696_0.17_162.48)]/10 text-[oklch(0.696_0.17_162.48)] border-[oklch(0.696_0.17_162.48)]/20 rounded-full text-[10px] border border-solid px-2 py-0.5">
+                    {t}
+                  </span>
+                ))}
+              </div>
               <span className="text-[var(--text-secondary)] text-xs leading-4 mt-1">Design & Other</span>
               <div className="flex flex-wrap gap-1.5">
                 {profile.skills.design.map((t) => (

@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Phones on their side. */
+@custom-variant short (@media (orientation: landscape) and (max-height: 30rem));
 
 /* ─── Theme tokens ──────────────────────────────────────────────────────────
    Dark is the default look (matches the original design). Adding class
@@ -96,4 +98,103 @@ body {
 }
 .scrollbar-none::-webkit-scrollbar {
   display: none;
+}
+
+/* ─── Desk intro (components/DeskIntro.jsx) ─────────────────────────────── */
+html.desk-intro {
+  scrollbar-width: none;
+  background: #07080b;
+}
+html.desk-intro::-webkit-scrollbar {
+  display: none;
+}
+/* Skill tiles: pop in one after another, then drift. Position comes from
+   DeskFloaters.jsx; sizes are in photo pixels (--u). */
+.desk-float {
+  --drift: 7%;
+  --sway: 5deg;
+  color: white;
+  animation:
+    desk-float-in 0.8s var(--expo-out) calc(0.35s + var(--i) * 0.07s) backwards,
+    desk-float-drift calc(4.5s + var(--i) * 0.35s) ease-in-out calc(var(--i) * -0.9s) infinite alternate;
+}
+.skill-tile {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5%;
+  border-radius: 26%;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  background: linear-gradient(150deg, #46547f, #1a2138 50%, #10152a);
+  box-shadow:
+    inset 0 1px 0 rgb(215 226 255 / 0.55),
+    inset 0 0 0 1px rgb(160 185 255 / 0.18),
+    calc(var(--wall-x) * 0.5) calc(var(--wall-y) * 0.5) 0 #2b3a6b,
+    var(--wall-x) var(--wall-y) 0 #1b2548,
+    calc(var(--wall-x) * 2) calc(var(--wall-y) * 2 + var(--u) * 26) calc(var(--u) * 46) rgb(0 0 0 / 0.55);
+  filter: blur(var(--blur));
+  cursor: pointer;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: filter 0.2s;
+}
+.skill-tile span {
+  width: min-content;
+}
+.skill-tile:hover {
+  filter: brightness(1.35);
+}
+/* Built by lib/shatter.js while a tile is broken. */
+.shatter-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* Glass catches the light once it is in pieces. */
+.shatter-layer .skill-tile {
+  pointer-events: none;
+  background: linear-gradient(150deg, rgb(120 150 225 / 0.95), rgb(44 60 110 / 0.95) 70%);
+  transition: none;
+}
+.shatter-name {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--u) * 30);
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  text-shadow: 0 0 calc(var(--u) * 24) rgb(110 160 255 / 0.9);
+}
+.shatter-image {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  max-width: none;
+  border-radius: 22%;
+  object-fit: cover;
+  box-shadow: 0 0 calc(var(--u) * 40) rgb(110 160 255 / 0.55);
+}
+.shatter-ring {
+  position: absolute;
+  width: 260%;
+  height: 260%;
+  margin: -130%;
+  border: calc(var(--u) * 5) solid #9dbdff;
+  border-radius: 50%;
+}
+@keyframes desk-float-in {
+  from { opacity: 0; scale: 0.4; }
+}
+@keyframes desk-float-drift {
+  from { translate: 0 calc(var(--drift) * -1); rotate: calc(var(--sway) * -1); }
+  to { translate: 0 var(--drift); rotate: var(--sway); }
 }
