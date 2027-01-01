@@ -92,7 +92,7 @@ export default function Experience() {
           <p className="text-[var(--text-secondary)] text-sm leading-5">{`Deployment history · roles & engineering tenures`}</p>
         </div>
         <a
-          href="https://drive.google.com/file/d/1KqdbqQFRvCLU8Yi_KsU6f6hhFppqnXBN/view?usp=drive_link"
+          href="https://drive.google.com/file/d/1sh3-Yon1xe2VeMs70xyIlbAGo6lLIYQM/view?usp=drive_link"
           target="_blank"
           rel="noreferrer"
         >

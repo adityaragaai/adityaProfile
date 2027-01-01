@@ -5,7 +5,7 @@ export const profile = {
   role: 'Full-Stack & AI Engineer',
   intro: 'AI-native Full-Stack Developer who ships fast and thinks in systems. I build clean, scalable web apps with AI built in: LLM features, RAG and workflow automation, and I\'ve shipped AI features to production at RagaAI and FirstBriq. Obsessed with great UI, sharp logic, and turning ideas into live products.',
   site: 'https://aditya-profile-26.vercel.app',
-  resume: 'https://drive.google.com/file/d/1KqdbqQFRvCLU8Yi_KsU6f6hhFppqnXBN/view?usp=drive_link',
+  resume: 'https://drive.google.com/file/d/1sh3-Yon1xe2VeMs70xyIlbAGo6lLIYQM/view?usp=drive_link',
   resumePdf: '/Aditya_Gupta_Resume.pdf', // the latest resume, served from public/; the chatbot hands this one out
   email: 'aditya.gupta.sde26@gmail.com',
   github: 'https://github.com/Adityaguptawebdev',
@@ -23,7 +23,7 @@ export const profile = {
     aiTools: ['Claude', 'Cursor', 'ChatGPT', 'Antigravity'],
   },
   // From the latest resume. Only the chatbot uses these for now.
-  moreSkills: ['Python', 'Express.js', 'Spring Boot', 'Tailwind CSS', 'MySQL', 'AWS', 'GitHub', 'Postman'],
+  moreSkills: ['Bootstrap', 'Express.js', 'Spring Boot', 'Tailwind CSS', 'MySQL', 'AWS', 'GitHub', 'Postman'],
   achievements: [
     'Solved 500+ LeetCode and GeeksforGeeks problems',
     'Ranked #1 among 60+ students in the Diploma in Electrical Engineering',
